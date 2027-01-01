@@ -6,6 +6,11 @@
   "scripts": {
     "contracts:compile": "npm --prefix packages/contracts run compile",
     "contracts:test": "npm --prefix packages/contracts run test",
-    "contracts:verify-precompile": "npm --prefix packages/contracts run verify-precompile"
+    "contracts:verify-precompile": "npm --prefix packages/contracts run verify-precompile",
+    "contracts:keygen": "npm --prefix packages/contracts run keygen:treasurer",
+    "contracts:estimate-mainnet": "npm --prefix packages/contracts run estimate:mainnet",
+    "web:test": "npm --prefix packages/web run test:treasurer",
+    "web:build": "npm --prefix packages/web run build",
+    "web:dev": "npm --prefix packages/web run dev"
   }
 }

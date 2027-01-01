@@ -5,7 +5,11 @@
   "scripts": {
     "compile": "hardhat compile",
     "test": "hardhat test",
-    "verify-precompile": "ts-node scripts/verify-xlayer-precompile.ts"
+    "verify-precompile": "ts-node scripts/verify-xlayer-precompile.ts",
+    "keygen:treasurer": "ts-node scripts/keygen-treasurer.ts",
+    "estimate:mainnet": "hardhat run scripts/estimate-mainnet-deploy.ts",
+    "deploy:xlayer": "hardhat run scripts/deploy-xlayer.ts --network xlayer",
+    "proof:xlayer": "hardhat run scripts/run-proof-sequence.ts --network xlayer"
   },
   "dependencies": {
     "@noble/post-quantum": "^0.5.4",
