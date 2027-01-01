@@ -11,7 +11,14 @@ import {
   useSwitchChain,
 } from "wagmi";
 import { Menu, Shield, ShieldCheck, Wallet, X, AlertTriangle } from "lucide-react";
-import { shortenAddress, XLAYER_CHAIN_ID } from "@/lib/contracts/config";
+import {
+  ACTIVE_CHAIN_ID,
+  IS_TESTNET,
+  NETWORK_LABEL,
+  shortenAddress,
+  TOKEN_SYMBOL,
+  XLAYER_CHAIN_ID,
+} from "@/lib/contracts/config";
 import { usePQShield } from "./Providers";
 
 const NAV_LINKS = [
@@ -43,13 +50,24 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-obsidian/95 backdrop-blur">
+      {IS_TESTNET && (
+        <div className="border-b border-amber-800/80 bg-amber-950/80 px-4 py-1.5 text-center font-mono text-xs text-amber-200">
+          X LAYER TESTNET (CHAIN ID {ACTIVE_CHAIN_ID}) • USING TEST TOKEN {TOKEN_SYMBOL} — NOT MAINNET FUNDS
+        </div>
+      )}
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
         <div className="flex items-center gap-6">
           <Link href="/" className="flex items-center gap-2 text-base font-bold text-white">
             <Shield className="h-5 w-5 text-emerald-500" />
             <span>AjoSafe</span>
-            <span className="rounded bg-panel px-1.5 py-0.5 font-mono text-[11px] font-medium text-emerald-400">
-              X Layer 196
+            <span
+              className={`rounded px-1.5 py-0.5 font-mono text-[11px] font-medium ${
+                IS_TESTNET
+                  ? "bg-amber-950 text-amber-300"
+                  : "bg-panel text-emerald-400"
+              }`}
+            >
+              {NETWORK_LABEL} {ACTIVE_CHAIN_ID}
             </span>
           </Link>
 
@@ -105,7 +123,7 @@ export function Navbar() {
               className="btn-danger py-2 text-xs sm:text-sm"
             >
               <AlertTriangle className="h-4 w-4" />
-              {isSwitching ? "Switching..." : "Switch to X Layer (196)"}
+              {isSwitching ? "Switching..." : `Switch to ${NETWORK_LABEL} (${ACTIVE_CHAIN_ID})`}
             </button>
           ) : (
             <button
@@ -137,8 +155,9 @@ export function Navbar() {
 
       {wrongChain && (
         <div className="border-t border-amber-800 bg-amber-950/60 px-4 py-2 text-center text-xs text-amber-200">
-          Wrong network detected (chain ID {chainId}). AjoSafe Intelligence enforces X Layer mainnet
-          (chain ID 196) for ML-DSA-65 and SLH-DSA precompile verification.
+          Wrong network detected (chain ID {chainId}). AjoSafe Intelligence is currently configured
+          for {NETWORK_LABEL} (chain ID {ACTIVE_CHAIN_ID}) for ML-DSA-65 and SLH-DSA precompile
+          verification.
         </div>
       )}
 

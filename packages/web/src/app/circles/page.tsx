@@ -20,6 +20,7 @@ import {
   formatUsdt0,
   parseUsdt0,
   shortenAddress,
+  TOKEN_SHORT_SYMBOL,
   XLAYER_CHAIN_ID,
 } from "@/lib/contracts/config";
 
@@ -317,7 +318,9 @@ function CirclesContent() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs text-slate-400">Contribution (USD₮0)</label>
+              <label className="mb-1 block text-xs text-slate-400">
+              Contribution ({TOKEN_SHORT_SYMBOL})
+            </label>
               <input
                 type="text"
                 value={contributionStr}
@@ -460,7 +463,7 @@ function CirclesContent() {
                   <div>
                     Contribution:{" "}
                     <span className="font-mono text-slate-200">
-                      {formatUsdt0(c.contributionAmount)} USD₮0
+                      {formatUsdt0(c.contributionAmount)} {TOKEN_SHORT_SYMBOL}
                     </span>
                   </div>
                   <div>

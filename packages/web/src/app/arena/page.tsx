@@ -11,9 +11,11 @@ import { encodeFunctionData, type Hex } from "viem";
 import { ExternalLink, ShieldAlert, ShieldCheck, Skull } from "lucide-react";
 import { AJOSAFE_CORE_ABI } from "@/lib/contracts/abis";
 import {
+  ACTIVE_CHAIN_ID,
   CONTRACTS,
   explorerTxUrl,
   ML_DSA_65_PRECOMPILE,
+  NETWORK_LABEL,
   shortenAddress,
   XLAYER_CHAIN_ID,
 } from "@/lib/contracts/config";
@@ -74,7 +76,7 @@ export default function AttackArenaPage() {
       return;
     }
     if (!walletClient || !publicClient || !address) {
-      setAttackOutput("Connect your wallet on X Layer (chain ID 196) first.");
+      setAttackOutput(`Connect your wallet on ${NETWORK_LABEL} (chain ID ${ACTIVE_CHAIN_ID}) first.`);
       return;
     }
 
@@ -237,8 +239,9 @@ export default function AttackArenaPage() {
           </div>
           <p className="text-xs text-slate-300">
             When the scheduled member holds their encrypted <span className="font-mono">.pqkey.json</span>{" "}
-            file, their browser signs the canonical domain-separated payload (chain ID 196,
-            contract, circle ID, net payout, recipient, round, nonce, expiry) with ML-DSA-65:
+            file, their browser signs the canonical domain-separated payload (chain ID{" "}
+            {ACTIVE_CHAIN_ID}, contract, circle ID, net payout, recipient, round, nonce, expiry)
+            with ML-DSA-65:
           </p>
           <ol className="list-decimal space-y-1.5 pl-5 text-xs text-slate-300">
             <li>

@@ -7,9 +7,9 @@ import {
   ACTION_CLAIM_PAYOUT,
   ACTION_LOCK_ROTATION,
   ACTION_MINT_CREDIT_SBT,
-  XLAYER_CHAIN_ID,
   generateMLDSAKeypair,
   generateSLHDSAKeypair,
+  getActiveChainId,
   installAllMockPrecompiles,
   PQKeypair,
   signMLDSAPayload,
@@ -22,6 +22,7 @@ describe("Stage 2 — AjoCreditSBT (SLH-DSA), Vouching, Slot Auction, and Defaul
   let registry: PQKeyRegistry;
   let creditSBT: AjoCreditSBT;
   let core: AjoSafeCore;
+  let activeChainId: bigint;
 
   let treasurer: Signer;
   let treasury: Signer;
@@ -61,7 +62,7 @@ describe("Stage 2 — AjoCreditSBT (SLH-DSA), Vouching, Slot Auction, and Defaul
       )
     );
     return signMLDSAPayload(treasurerKeys, {
-      chainId: XLAYER_CHAIN_ID,
+      chainId: activeChainId,
       targetContract: await core.getAddress(),
       circleId,
       actionType: ACTION_LOCK_ROTATION,
@@ -86,7 +87,7 @@ describe("Stage 2 — AjoCreditSBT (SLH-DSA), Vouching, Slot Auction, and Defaul
       ethers.AbiCoder.defaultAbiCoder().encode(["uint8"], [round])
     );
     return signMLDSAPayload(signerKeys, {
-      chainId: XLAYER_CHAIN_ID,
+      chainId: activeChainId,
       targetContract: await core.getAddress(),
       circleId,
       actionType: ACTION_CLAIM_PAYOUT,
@@ -116,7 +117,7 @@ describe("Stage 2 — AjoCreditSBT (SLH-DSA), Vouching, Slot Auction, and Defaul
       )
     );
     return signSLHDSAPayload(slhKeys, {
-      chainId: XLAYER_CHAIN_ID,
+      chainId: activeChainId,
       targetContract: await creditSBT.getAddress(),
       circleId,
       actionType: ACTION_MINT_CREDIT_SBT,
@@ -149,11 +150,14 @@ describe("Stage 2 — AjoCreditSBT (SLH-DSA), Vouching, Slot Auction, and Defaul
     usdt0 = await UsdtFactory.deploy();
     await usdt0.waitForDeployment();
 
+    activeChainId = await getActiveChainId();
+
     const RegistryFactory = await ethers.getContractFactory("PQKeyRegistry");
     registry = await RegistryFactory.deploy(
       treasurerAddr,
       treasurerKeys.publicKeyHash,
-      treasurerSlhKeys.publicKeyHash
+      treasurerSlhKeys.publicKeyHash,
+      activeChainId
     );
     await registry.waitForDeployment();
 

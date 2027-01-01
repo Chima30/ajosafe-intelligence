@@ -4,7 +4,13 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createConfig, http, WagmiProvider } from "wagmi";
 import { injected } from "wagmi/connectors";
-import { xLayerMainnet } from "@/lib/contracts/config";
+import {
+  ACTIVE_CHAIN,
+  ACTIVE_RPC_URL,
+  IS_TESTNET,
+  xLayerMainnet,
+  xLayerTestnet,
+} from "@/lib/contracts/config";
 import {
   clearSessionKeypair,
   loadSessionKeypair,
@@ -13,11 +19,14 @@ import {
 } from "@/lib/pq/clientKeyfile";
 
 export const wagmiConfig = createConfig({
-  chains: [xLayerMainnet],
+  chains: [ACTIVE_CHAIN],
   connectors: [injected({ shimDisconnect: true })],
   transports: {
+    [xLayerTestnet.id]: http(
+      IS_TESTNET ? ACTIVE_RPC_URL : "https://testrpc.xlayer.tech/terigon"
+    ),
     [xLayerMainnet.id]: http(
-      process.env.NEXT_PUBLIC_XLAYER_RPC_URL || "https://rpc.xlayer.tech"
+      !IS_TESTNET ? ACTIVE_RPC_URL : "https://rpc.xlayer.tech"
     ),
   },
   ssr: true,

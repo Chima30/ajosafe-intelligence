@@ -9,8 +9,11 @@
     "keygen:treasurer": "ts-node scripts/keygen-treasurer.ts",
     "init:treasurer": "ts-node scripts/init-treasurer-env.ts",
     "init:wallets": "ts-node scripts/init-wallets.ts",
-    "check:wallets": "ts-node scripts/check-wallets.ts",
+    "check:wallets": "ts-node scripts/check-wallets.ts testnet",
+    "check:wallets:mainnet": "ts-node scripts/check-wallets.ts mainnet",
     "estimate:mainnet": "hardhat run scripts/estimate-mainnet-deploy.ts",
+    "deploy:testnet": "hardhat run scripts/deploy-xlayer-testnet.ts --network xlayerTestnet",
+    "proof:testnet": "hardhat run scripts/run-proof-sequence-testnet.ts --network xlayerTestnet",
     "deploy:xlayer": "hardhat run scripts/deploy-xlayer.ts --network xlayer",
     "proof:xlayer": "hardhat run scripts/run-proof-sequence.ts --network xlayer"
   },

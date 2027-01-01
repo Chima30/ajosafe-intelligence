@@ -9,11 +9,14 @@ import {
   Users,
 } from "lucide-react";
 import {
+  ACTIVE_CHAIN_ID,
   CONTRACTS,
-  DEFAULT_USDT0_ADDRESS,
   explorerAddressUrl,
+  IS_TESTNET,
   ML_DSA_65_PRECOMPILE,
+  NETWORK_LABEL,
   SLH_DSA_128S_PRECOMPILE,
+  TOKEN_SYMBOL,
 } from "@/lib/contracts/config";
 
 export default function HomePage() {
@@ -21,8 +24,15 @@ export default function HomePage() {
     <div className="space-y-12">
       {/* Problem-first Hero */}
       <section className="rounded-2xl border border-border bg-surface p-6 sm:p-10">
-        <div className="inline-flex items-center gap-2 rounded-md border border-emerald-800/80 bg-emerald-950/50 px-3 py-1 font-mono text-xs text-emerald-300">
-          X LAYER MAINNET • CHAIN ID 196 • ML-DSA-65 &amp; SLH-DSA PRECOMPILES
+        <div
+          className={`inline-flex items-center gap-2 rounded-md border px-3 py-1 font-mono text-xs ${
+            IS_TESTNET
+              ? "border-amber-800/80 bg-amber-950/50 text-amber-300"
+              : "border-emerald-800/80 bg-emerald-950/50 text-emerald-300"
+          }`}
+        >
+          {NETWORK_LABEL.toUpperCase()} • CHAIN ID {ACTIVE_CHAIN_ID} • ML-DSA-65 &amp; SLH-DSA
+          PRECOMPILES
         </div>
 
         <h1 className="mt-5 max-w-3xl text-3xl font-bold tracking-tight text-white sm:text-4xl">
@@ -140,20 +150,26 @@ export default function HomePage() {
         <div className="card-panel space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold text-white">Verified Onchain Contracts</h2>
-            <span className="font-mono text-xs text-slate-400">X Layer 196</span>
+            <span className="font-mono text-xs text-slate-400">
+              {NETWORK_LABEL} {ACTIVE_CHAIN_ID}
+            </span>
           </div>
 
           <div className="space-y-2.5 font-mono text-xs">
             <div className="flex flex-col justify-between gap-1 rounded-lg bg-obsidian p-2.5 sm:flex-row sm:items-center">
-              <span className="text-slate-400">USD₮0 (6 dec, verified)</span>
-              <a
-                href={explorerAddressUrl(DEFAULT_USDT0_ADDRESS)}
-                target="_blank"
-                rel="noreferrer"
-                className="truncate text-emerald-400 hover:underline"
-              >
-                {DEFAULT_USDT0_ADDRESS}
-              </a>
+              <span className="text-slate-400">{TOKEN_SYMBOL} (6 dec)</span>
+              {CONTRACTS.usdt0 ? (
+                <a
+                  href={explorerAddressUrl(CONTRACTS.usdt0)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="truncate text-emerald-400 hover:underline"
+                >
+                  {CONTRACTS.usdt0}
+                </a>
+              ) : (
+                <span className="text-amber-400">Pending testnet deployment</span>
+              )}
             </div>
             <div className="flex flex-col justify-between gap-1 rounded-lg bg-obsidian p-2.5 sm:flex-row sm:items-center">
               <span className="text-slate-400">ML-DSA-65 Precompile</span>
@@ -175,7 +191,9 @@ export default function HomePage() {
                   {CONTRACTS.pqRegistry}
                 </a>
               ) : (
-                <span className="text-amber-400">Pending mainnet deployment approval</span>
+                <span className="text-amber-400">
+                  Pending {IS_TESTNET ? "testnet" : "mainnet"} deployment
+                </span>
               )}
             </div>
             <div className="flex flex-col justify-between gap-1 rounded-lg bg-obsidian p-2.5 sm:flex-row sm:items-center">
@@ -190,7 +208,9 @@ export default function HomePage() {
                   {CONTRACTS.ajoCore}
                 </a>
               ) : (
-                <span className="text-amber-400">Pending mainnet deployment approval</span>
+                <span className="text-amber-400">
+                  Pending {IS_TESTNET ? "testnet" : "mainnet"} deployment
+                </span>
               )}
             </div>
             <div className="flex flex-col justify-between gap-1 rounded-lg bg-obsidian p-2.5 sm:flex-row sm:items-center">
@@ -205,7 +225,9 @@ export default function HomePage() {
                   {CONTRACTS.creditSBT}
                 </a>
               ) : (
-                <span className="text-amber-400">Pending mainnet deployment approval</span>
+                <span className="text-amber-400">
+                  Pending {IS_TESTNET ? "testnet" : "mainnet"} deployment
+                </span>
               )}
             </div>
           </div>

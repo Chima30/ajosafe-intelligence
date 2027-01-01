@@ -3,6 +3,7 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
 import { Navbar } from "@/components/Navbar";
+import { ACTIVE_CHAIN_ID, NETWORK_LABEL } from "@/lib/contracts/config";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
@@ -23,9 +24,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <footer className="border-t border-border bg-surface/60 py-6 text-xs text-slate-400">
             <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 sm:flex-row sm:items-center sm:justify-between">
               <p>
-                AjoSafe Intelligence — X Layer Mainnet (Chain ID 196) • Direct precompile calls
-                (ML-DSA-65 <span className="font-mono">0x786C...0100</span> &amp; SLH-DSA{" "}
-                <span className="font-mono">0x786C...0101</span>)
+                AjoSafe Intelligence — {NETWORK_LABEL} (Chain ID {ACTIVE_CHAIN_ID}) • Direct
+                precompile calls (ML-DSA-65 <span className="font-mono">0x786C...0100</span> &amp;
+                SLH-DSA <span className="font-mono">0x786C...0101</span>)
               </p>
               <p className="text-slate-500">
                 Prototype software. No external audit. Backup your encrypted PQ keyfile.

@@ -5,7 +5,15 @@ import {
   ERC20_ABI,
   PQ_KEY_REGISTRY_ABI,
 } from "../contracts/abis";
-import { DEFAULT_USDT0_ADDRESS, xLayerMainnet } from "../contracts/config";
+import {
+  ACTIVE_CHAIN,
+  ACTIVE_CHAIN_ID,
+  ACTIVE_RPC_URL,
+  CONTRACTS,
+  TOKEN_SHORT_SYMBOL,
+  xLayerMainnet,
+  xLayerTestnet,
+} from "../contracts/config";
 
 export interface MemberOnchainSnapshot {
   address: Address;
@@ -79,8 +87,9 @@ export interface CircleScoringResult {
 }
 
 export interface ScoreCircleInput {
+  chainId?: number;
   rpcUrl?: string;
-  usdt0Address?: Address;
+  usdt0Address?: Address | null;
   pqRegistryAddress?: Address | null;
   ajoCoreAddress?: Address | null;
   creditSBTAddress?: Address | null;
@@ -168,7 +177,7 @@ export function computeMemberScore(
     contributionAmountMicro > 0n
       ? (Number(usdtMicro) / Number(contributionAmountMicro)).toFixed(2)
       : "0.00";
-  const liqReason = `${snapshot.usdt0BalanceFormatted} USD₮0 covers ${coverageRounds}x round contribution`;
+  const liqReason = `${snapshot.usdt0BalanceFormatted} ${TOKEN_SHORT_SYMBOL} covers ${coverageRounds}x round contribution`;
 
   const totalScore = round2(sbtPoints + vouchPoints + maturityPoints + liqPoints);
   const riskBand: MemberRiskReport["riskBand"] =
@@ -197,20 +206,25 @@ export function computeMemberScore(
 }
 
 export async function scoreCircleLive(input: ScoreCircleInput): Promise<CircleScoringResult> {
-  const rpcUrl = input.rpcUrl || process.env.XLAYER_RPC_URL || "https://rpc.xlayer.tech";
-  const usdt0Address = input.usdt0Address || DEFAULT_USDT0_ADDRESS;
+  const targetChainId = input.chainId ?? ACTIVE_CHAIN_ID;
+  const chain = targetChainId === 196 ? xLayerMainnet : targetChainId === 1952 ? xLayerTestnet : ACTIVE_CHAIN;
+  const rpcUrl = input.rpcUrl || process.env.XLAYER_RPC_URL || ACTIVE_RPC_URL;
+  const usdt0Address = input.usdt0Address !== undefined ? input.usdt0Address : CONTRACTS.usdt0;
   const minInsuranceBps = clamp(input.minInsuranceBps ?? 100, 100, 400);
   const maxInsuranceBps = clamp(input.maxInsuranceBps ?? 400, minInsuranceBps, 400);
 
   const client = createPublicClient({
-    chain: xLayerMainnet,
+    chain,
     transport: http(rpcUrl),
   });
 
   const blockNumber = await client.getBlockNumber();
   const dataNotes: string[] = [
-    "Standard EVM RPC does not expose wallet creation timestamp without an indexer; wallet maturity uses live nonce (txCount), OKB gas balance, USD₮0 balance, and PQ Shield registration.",
+    `Live RPC read on ${chain.name} (chain ID ${targetChainId}). Wallet maturity uses live nonce (txCount), OKB balance, ${TOKEN_SHORT_SYMBOL} balance, and PQ Shield registration.`,
   ];
+  if (!usdt0Address) {
+    dataNotes.push("Stablecoin/test token contract address not configured; token balance reported as 0.");
+  }
   if (!input.creditSBTAddress) {
     dataNotes.push("Credit SBT contract address not configured; SBT history defaulted to newcomer baseline (Tier 0).");
   }
@@ -223,12 +237,14 @@ export async function scoreCircleLive(input: ScoreCircleInput): Promise<CircleSc
       const [txCount, okbBalance, usdt0Balance] = await Promise.all([
         client.getTransactionCount({ address: member }),
         client.getBalance({ address: member }),
-        client.readContract({
-          address: usdt0Address,
-          abi: ERC20_ABI,
-          functionName: "balanceOf",
-          args: [member],
-        }),
+        usdt0Address
+          ? client.readContract({
+              address: usdt0Address,
+              abi: ERC20_ABI,
+              functionName: "balanceOf",
+              args: [member],
+            })
+          : Promise.resolve(0n),
       ]);
 
       let pqKeyRegistered = false;
@@ -413,7 +429,7 @@ export async function scoreCircleLive(input: ScoreCircleInput): Promise<CircleSc
   const recommendedInsuranceRateBps = clamp(rawRateBps, minInsuranceBps, maxInsuranceBps);
 
   return {
-    chainId: 196,
+    chainId: targetChainId,
     rpcUrl,
     blockNumber: blockNumber.toString(),
     circleId: input.circleId ? input.circleId.toString() : null,

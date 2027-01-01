@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createPublicClient, http, isAddress, type Address } from "viem";
 import { z } from "zod";
 import { AJOSAFE_CORE_ABI } from "@/lib/contracts/abis";
-import { CONTRACTS, xLayerMainnet } from "@/lib/contracts/config";
+import { ACTIVE_CHAIN, ACTIVE_RPC_URL, CONTRACTS } from "@/lib/contracts/config";
 import { scoreCircleLive } from "@/lib/treasurer/scoring";
 import { signRotationProposalMLDSA } from "@/lib/treasurer/signer";
 
@@ -33,9 +33,9 @@ export async function POST(req: Request) {
       );
     }
 
-    const rpcUrl = process.env.XLAYER_RPC_URL || "https://rpc.xlayer.tech";
+    const rpcUrl = process.env.XLAYER_RPC_URL || ACTIVE_RPC_URL;
     const client = createPublicClient({
-      chain: xLayerMainnet,
+      chain: ACTIVE_CHAIN,
       transport: http(rpcUrl),
     });
 

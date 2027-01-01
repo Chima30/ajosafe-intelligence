@@ -46,7 +46,7 @@ async function main() {
   console.log(`Verified USD₮0 onchain: ${sym} (${dec} decimals)`);
 
   const RegFactory = await ethers.getContractFactory("PQKeyRegistry");
-  const registry = await RegFactory.deploy(aiTreasurer, mlHash, slhHash);
+  const registry = await RegFactory.deploy(aiTreasurer, mlHash, slhHash, 196);
   await registry.waitForDeployment();
   const registryAddr = await registry.getAddress();
   console.log(`PQKeyRegistry deployed: ${registryAddr} (${EXPLORER}/address/${registryAddr})`);

@@ -18,7 +18,13 @@ import {
   Upload,
 } from "lucide-react";
 import { PQ_KEY_REGISTRY_ABI } from "@/lib/contracts/abis";
-import { CONTRACTS, explorerTxUrl, XLAYER_CHAIN_ID } from "@/lib/contracts/config";
+import {
+  ACTIVE_CHAIN_ID,
+  CONTRACTS,
+  explorerTxUrl,
+  NETWORK_LABEL,
+  XLAYER_CHAIN_ID,
+} from "@/lib/contracts/config";
 import {
   decryptPQKeyfile,
   encryptPQKeyfile,
@@ -235,7 +241,9 @@ export default function ShieldPage() {
         </div>
 
         {!isConnected ? (
-          <p className="text-sm text-slate-400">Connect your wallet on X Layer (chain 196) to check status.</p>
+          <p className="text-sm text-slate-400">
+            Connect your wallet on {NETWORK_LABEL} (chain {ACTIVE_CHAIN_ID}) to check status.
+          </p>
         ) : !registryAddress ? (
           <p className="text-sm text-amber-300">
             PQKeyRegistry address is not configured in this environment yet. You can still generate,

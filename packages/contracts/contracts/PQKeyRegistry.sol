@@ -16,7 +16,9 @@ contract PQKeyRegistry is IPQKeyRegistry {
     address public constant override SLH_DSA_128S_PRECOMPILE =
         0x786C617965720000000000000000000000000101;
 
-    uint256 public constant override EXPECTED_CHAIN_ID = 196;
+    uint256 public constant XLAYER_MAINNET_CHAIN_ID = 196;
+    uint256 public constant XLAYER_TESTNET_CHAIN_ID = 1952;
+    uint256 public immutable override EXPECTED_CHAIN_ID;
 
     // Exact FIPS 204 (ML-DSA-65) and FIPS 205 (SLH-DSA-SHA2-128s) byte lengths
     uint256 public constant ML_DSA_65_PK_LEN = 1952;
@@ -57,6 +59,7 @@ contract PQKeyRegistry is IPQKeyRegistry {
 
     error ZeroAddress();
     error ZeroKeyHash();
+    error UnsupportedChainId(uint256 chainId);
     error InvalidChainId(uint256 actual, uint256 expected);
     error InvalidPublicKeyLength(uint256 actual, uint256 expected);
     error InvalidSignatureLength(uint256 actual, uint256 expected);
@@ -72,12 +75,20 @@ contract PQKeyRegistry is IPQKeyRegistry {
     constructor(
         address _aiTreasurer,
         bytes32 _aiTreasurerMLDSAKeyHash,
-        bytes32 _aiTreasurerSLHDSAKeyHash
+        bytes32 _aiTreasurerSLHDSAKeyHash,
+        uint256 _expectedChainId
     ) {
         if (_aiTreasurer == address(0)) revert ZeroAddress();
         if (_aiTreasurerMLDSAKeyHash == bytes32(0)) revert ZeroKeyHash();
         if (_aiTreasurerSLHDSAKeyHash == bytes32(0)) revert ZeroKeyHash();
+        if (
+            _expectedChainId != XLAYER_MAINNET_CHAIN_ID &&
+            _expectedChainId != XLAYER_TESTNET_CHAIN_ID
+        ) {
+            revert UnsupportedChainId(_expectedChainId);
+        }
 
+        EXPECTED_CHAIN_ID = _expectedChainId;
         aiTreasurer = _aiTreasurer;
         aiTreasurerMLDSAKeyHash = _aiTreasurerMLDSAKeyHash;
         aiTreasurerSLHDSAKeyHash = _aiTreasurerSLHDSAKeyHash;

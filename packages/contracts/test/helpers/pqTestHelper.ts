@@ -2,7 +2,12 @@ import { ethers, network } from "hardhat";
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import { slh_dsa_sha2_128s } from "@noble/post-quantum/slh-dsa.js";
 
-export const XLAYER_CHAIN_ID = 196n;
+export const XLAYER_MAINNET_CHAIN_ID = 196n;
+export const XLAYER_TESTNET_CHAIN_ID = 1952n;
+
+export async function getActiveChainId(): Promise<bigint> {
+  return (await ethers.provider.getNetwork()).chainId;
+}
 export const ML_DSA_65_PRECOMPILE = "0x786C617965720000000000000000000000000100";
 export const SLH_DSA_128S_PRECOMPILE = "0x786C617965720000000000000000000000000101";
 

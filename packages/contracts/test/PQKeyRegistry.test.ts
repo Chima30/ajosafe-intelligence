@@ -5,9 +5,11 @@ import { PQKeyRegistry } from "../typechain-types";
 import {
   ACTION_CLAIM_PAYOUT,
   ACTION_ROTATE_KEY,
-  XLAYER_CHAIN_ID,
+  XLAYER_MAINNET_CHAIN_ID,
+  XLAYER_TESTNET_CHAIN_ID,
   generateMLDSAKeypair,
   generateSLHDSAKeypair,
+  getActiveChainId,
   hashPQPayload,
   installMockMLDSAPrecompile,
   PQKeypair,
@@ -18,6 +20,7 @@ import {
 
 describe("PQKeyRegistry (Stage 1 — real ML-DSA-65 via @noble/post-quantum, local precompile mock)", function () {
   let registry: PQKeyRegistry;
+  let activeChainId: bigint;
   let treasurerKeys: PQKeypair;
   let treasurerSlhKeys: PQKeypair;
   let aliceKeys: PQKeypair;
@@ -37,33 +40,79 @@ describe("PQKeyRegistry (Stage 1 — real ML-DSA-65 via @noble/post-quantum, loc
     aliceKeys = generateMLDSAKeypair();
     aliceNewKeys = generateMLDSAKeypair();
 
+    activeChainId = await getActiveChainId();
+
     const Factory = await ethers.getContractFactory("PQKeyRegistry");
     registry = await Factory.deploy(
       treasurerAddress,
       treasurerKeys.publicKeyHash,
-      treasurerSlhKeys.publicKeyHash
+      treasurerSlhKeys.publicKeyHash,
+      activeChainId
     );
     await registry.waitForDeployment();
   });
 
   describe("Initialization", function () {
-    it("stores AI Treasurer ML-DSA-65 and SLH-DSA-128s public key hashes", async function () {
+    it("stores AI Treasurer ML-DSA-65 and SLH-DSA-128s public key hashes and configurable EXPECTED_CHAIN_ID", async function () {
       expect(await registry.aiTreasurer()).to.equal(treasurerAddress);
       expect(await registry.aiTreasurerMLDSAKeyHash()).to.equal(treasurerKeys.publicKeyHash);
       expect(await registry.aiTreasurerSLHDSAKeyHash()).to.equal(treasurerSlhKeys.publicKeyHash);
       expect(await registry.pqKeyHash(treasurerAddress)).to.equal(treasurerKeys.publicKeyHash);
+      expect(await registry.EXPECTED_CHAIN_ID()).to.equal(activeChainId);
+
+      // Verify both 1952 (testnet) and 196 (mainnet) are accepted at deploy time, while other chains revert
+      const Factory = await ethers.getContractFactory("PQKeyRegistry");
+      const testnetReg = await Factory.deploy(
+        treasurerAddress,
+        treasurerKeys.publicKeyHash,
+        treasurerSlhKeys.publicKeyHash,
+        XLAYER_TESTNET_CHAIN_ID
+      );
+      expect(await testnetReg.EXPECTED_CHAIN_ID()).to.equal(1952n);
+
+      const mainnetReg = await Factory.deploy(
+        treasurerAddress,
+        treasurerKeys.publicKeyHash,
+        treasurerSlhKeys.publicKeyHash,
+        XLAYER_MAINNET_CHAIN_ID
+      );
+      expect(await mainnetReg.EXPECTED_CHAIN_ID()).to.equal(196n);
+
+      await expect(
+        Factory.deploy(
+          treasurerAddress,
+          treasurerKeys.publicKeyHash,
+          treasurerSlhKeys.publicKeyHash,
+          1n
+        )
+      ).to.be.revertedWithCustomError(registry, "UnsupportedChainId");
     });
 
     it("rejects zero address or zero key hashes in constructor", async function () {
       const Factory = await ethers.getContractFactory("PQKeyRegistry");
       await expect(
-        Factory.deploy(ethers.ZeroAddress, treasurerKeys.publicKeyHash, treasurerSlhKeys.publicKeyHash)
+        Factory.deploy(
+          ethers.ZeroAddress,
+          treasurerKeys.publicKeyHash,
+          treasurerSlhKeys.publicKeyHash,
+          activeChainId
+        )
       ).to.be.revertedWithCustomError(registry, "ZeroAddress");
       await expect(
-        Factory.deploy(treasurerAddress, ethers.ZeroHash, treasurerSlhKeys.publicKeyHash)
+        Factory.deploy(
+          treasurerAddress,
+          ethers.ZeroHash,
+          treasurerSlhKeys.publicKeyHash,
+          activeChainId
+        )
       ).to.be.revertedWithCustomError(registry, "ZeroKeyHash");
       await expect(
-        Factory.deploy(treasurerAddress, treasurerKeys.publicKeyHash, ethers.ZeroHash)
+        Factory.deploy(
+          treasurerAddress,
+          treasurerKeys.publicKeyHash,
+          ethers.ZeroHash,
+          activeChainId
+        )
       ).to.be.revertedWithCustomError(registry, "ZeroKeyHash");
     });
   });
@@ -138,7 +187,7 @@ describe("PQKeyRegistry (Stage 1 — real ML-DSA-65 via @noble/post-quantum, loc
       const registryAddr = await registry.getAddress();
 
       const payload = {
-        chainId: XLAYER_CHAIN_ID,
+        chainId: activeChainId,
         targetContract: registryAddr,
         circleId: 0n,
         actionType: ACTION_ROTATE_KEY,
@@ -190,7 +239,7 @@ describe("PQKeyRegistry (Stage 1 — real ML-DSA-65 via @noble/post-quantum, loc
       const expiry = BigInt((await time.latest()) + 3600);
       const nonce = 7n;
       const payload = {
-        chainId: XLAYER_CHAIN_ID,
+        chainId: activeChainId,
         targetContract: await registry.getAddress(),
         circleId: 0n,
         actionType: ACTION_ROTATE_KEY,
@@ -239,7 +288,7 @@ describe("PQKeyRegistry (Stage 1 — real ML-DSA-65 via @noble/post-quantum, loc
       const nonce = 99n;
 
       const payload = {
-        chainId: XLAYER_CHAIN_ID,
+        chainId: activeChainId,
         targetContract: await registry.getAddress(),
         circleId: 0n,
         actionType: ACTION_ROTATE_KEY,
@@ -266,14 +315,14 @@ describe("PQKeyRegistry (Stage 1 — real ML-DSA-65 via @noble/post-quantum, loc
   });
 
   describe("verifyAndConsumeMLDSA replay and domain protection", function () {
-    it("enforces targetContract == msg.sender, chainId == 196, expiry, and one-time nonce consumption", async function () {
+    it("enforces targetContract == msg.sender, active chainId (1952 or 196), expiry, and one-time nonce consumption", async function () {
       const [, , alice, caller] = await ethers.getSigners();
       await registry.connect(alice).registerPQKey(aliceKeys.publicKeyHex);
 
       const callerAddr = await caller.getAddress();
       const expiry = BigInt((await time.latest()) + 3600);
       const payload = {
-        chainId: XLAYER_CHAIN_ID,
+        chainId: activeChainId,
         targetContract: callerAddr,
         circleId: 1n,
         actionType: ACTION_CLAIM_PAYOUT,
@@ -292,8 +341,9 @@ describe("PQKeyRegistry (Stage 1 — real ML-DSA-65 via @noble/post-quantum, loc
           .verifyAndConsumeMLDSA(aliceAddress, payload, aliceKeys.publicKeyHex, signatureHex)
       ).to.be.revertedWithCustomError(registry, "InvalidTargetContract");
 
-      // Wrong chainId in payload reverts
-      const wrongChainPayload = { ...payload, chainId: 1n };
+      // Cross-chain replay (e.g. signing for 196 while deployed on 1952 or vice versa) reverts
+      const otherChainId = activeChainId === 1952n ? 196n : 1952n;
+      const wrongChainPayload = { ...payload, chainId: otherChainId };
       await expect(
         registry
           .connect(caller)

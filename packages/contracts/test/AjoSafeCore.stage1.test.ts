@@ -6,9 +6,9 @@ import { AjoCreditSBT, AjoSafeCore, MockUSDT0, PQKeyRegistry } from "../typechai
 import {
   ACTION_CLAIM_PAYOUT,
   ACTION_LOCK_ROTATION,
-  XLAYER_CHAIN_ID,
   generateMLDSAKeypair,
   generateSLHDSAKeypair,
+  getActiveChainId,
   installMockMLDSAPrecompile,
   PQKeypair,
   signMLDSAPayload,
@@ -20,6 +20,7 @@ describe("AjoSafeCore (Stage 1 — real ML-DSA-65 via @noble/post-quantum, local
   let registry: PQKeyRegistry;
   let creditSBT: AjoCreditSBT;
   let core: AjoSafeCore;
+  let activeChainId: bigint;
 
   let treasurer: Signer;
   let treasury: Signer;
@@ -60,7 +61,7 @@ describe("AjoSafeCore (Stage 1 — real ML-DSA-65 via @noble/post-quantum, local
       )
     );
     const payload = {
-      chainId: XLAYER_CHAIN_ID,
+      chainId: activeChainId,
       targetContract: await core.getAddress(),
       circleId,
       actionType: ACTION_LOCK_ROTATION,
@@ -86,7 +87,7 @@ describe("AjoSafeCore (Stage 1 — real ML-DSA-65 via @noble/post-quantum, local
       ethers.AbiCoder.defaultAbiCoder().encode(["uint8"], [round])
     );
     const payload = {
-      chainId: XLAYER_CHAIN_ID,
+      chainId: activeChainId,
       targetContract: await core.getAddress(),
       circleId,
       actionType: ACTION_CLAIM_PAYOUT,
@@ -153,11 +154,14 @@ describe("AjoSafeCore (Stage 1 — real ML-DSA-65 via @noble/post-quantum, local
     usdt0 = await UsdtFactory.deploy();
     await usdt0.waitForDeployment();
 
+    activeChainId = await getActiveChainId();
+
     const RegistryFactory = await ethers.getContractFactory("PQKeyRegistry");
     registry = await RegistryFactory.deploy(
       treasurerAddr,
       treasurerKeys.publicKeyHash,
-      treasurerSlhKeys.publicKeyHash
+      treasurerSlhKeys.publicKeyHash,
+      activeChainId
     );
     await registry.waitForDeployment();
 

@@ -4,9 +4,9 @@ import {
   ACTION_CLAIM_PAYOUT,
   ACTION_LOCK_ROTATION,
   ACTION_MINT_CREDIT_SBT,
-  XLAYER_CHAIN_ID,
   generateMLDSAKeypair,
   generateSLHDSAKeypair,
+  getActiveChainId,
   installAllMockPrecompiles,
   signMLDSAPayload,
   signSLHDSAPayload,
@@ -56,18 +56,22 @@ async function main() {
     return receipt;
   };
 
+  const activeChainId = await getActiveChainId();
+
   // Deployments
   const RegFactory = await ethers.getContractFactory("PQKeyRegistry");
   const regDeployTx = await RegFactory.getDeployTransaction(
     treasurerAddr,
     treasurerKeys.publicKeyHash,
-    treasurerSlhKeys.publicKeyHash
+    treasurerSlhKeys.publicKeyHash,
+    activeChainId
   );
   const regEst = await ethers.provider.estimateGas(regDeployTx);
   const registry = await RegFactory.deploy(
     treasurerAddr,
     treasurerKeys.publicKeyHash,
-    treasurerSlhKeys.publicKeyHash
+    treasurerSlhKeys.publicKeyHash,
+    activeChainId
   );
   await registry.waitForDeployment();
   rows.push({ step: "Deploy PQKeyRegistry.sol", gas: regEst });
@@ -121,7 +125,7 @@ async function main() {
   const rot = [aliceAddr, bobAddr, charlieAddr];
   const expiry = BigInt((await time.latest()) + 7200);
   const lockSig = await signMLDSAPayload(treasurerKeys, {
-    chainId: XLAYER_CHAIN_ID,
+    chainId: activeChainId,
     targetContract: coreAddr,
     circleId: 1n,
     actionType: ACTION_LOCK_ROTATION,
@@ -149,7 +153,7 @@ async function main() {
 
   const preview = await core.previewRoundPayout(1n);
   const sig1 = await signMLDSAPayload(aliceKeys, {
-    chainId: XLAYER_CHAIN_ID,
+    chainId: activeChainId,
     targetContract: coreAddr,
     circleId: 1n,
     actionType: ACTION_CLAIM_PAYOUT,
@@ -175,7 +179,7 @@ async function main() {
   const r2Fee = (3n * TINY * 100n) / 10_000n;
   const r2Net = r2Collected - r2Fee;
   const sig2 = await signMLDSAPayload(bobKeys, {
-    chainId: XLAYER_CHAIN_ID,
+    chainId: activeChainId,
     targetContract: coreAddr,
     circleId: 1n,
     actionType: ACTION_CLAIM_PAYOUT,
@@ -196,7 +200,7 @@ async function main() {
   await recordGas("Round 3 contribute (Bob)", core.connect(bob).contribute(1n));
   await recordGas("Round 3 contribute (Charlie)", core.connect(charlie).contribute(1n));
   const sig3 = await signMLDSAPayload(charlieKeys, {
-    chainId: XLAYER_CHAIN_ID,
+    chainId: activeChainId,
     targetContract: coreAddr,
     circleId: 1n,
     actionType: ACTION_CLAIM_PAYOUT,
@@ -217,7 +221,7 @@ async function main() {
   // SLH-DSA Credit Passport Mint
   const sbtAddr = await creditSBT.getAddress();
   const slhSig = await signSLHDSAPayload(treasurerSlhKeys, {
-    chainId: XLAYER_CHAIN_ID,
+    chainId: activeChainId,
     targetContract: sbtAddr,
     circleId: 1n,
     actionType: ACTION_MINT_CREDIT_SBT,

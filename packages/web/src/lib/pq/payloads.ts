@@ -1,5 +1,5 @@
 import { encodeAbiParameters, keccak256, toBytes, type Address, type Hex } from "viem";
-import { XLAYER_CHAIN_ID } from "../contracts/config";
+import { ACTIVE_CHAIN_ID } from "../contracts/config";
 
 export const ACTION_ROTATE_KEY = keccak256(toBytes("AJOSAFE_ROTATE_PQ_KEY"));
 export const ACTION_LOCK_ROTATION = keccak256(toBytes("AJOSAFE_LOCK_ROTATION"));
@@ -19,7 +19,7 @@ export interface PQPayload {
 }
 
 /**
- * Matches PQKeyRegistry.hashPayload() bit-for-bit.
+ * Matches PQKeyRegistry.hashPayload() bit-for-bit, binding the active chain ID (1952 or 196).
  */
 export function hashPQPayload(payload: PQPayload): Hex {
   return keccak256(
@@ -53,6 +53,7 @@ export function hashPQPayload(payload: PQPayload): Hex {
 }
 
 export function buildLockRotationPayload(params: {
+  chainId?: bigint;
   coreAddress: Address;
   treasurerAddress: Address;
   circleId: bigint;
@@ -69,7 +70,7 @@ export function buildLockRotationPayload(params: {
     )
   );
   return {
-    chainId: BigInt(XLAYER_CHAIN_ID),
+    chainId: params.chainId ?? BigInt(ACTIVE_CHAIN_ID),
     targetContract: params.coreAddress,
     circleId: params.circleId,
     actionType: ACTION_LOCK_ROTATION,
@@ -82,6 +83,7 @@ export function buildLockRotationPayload(params: {
 }
 
 export function buildClaimPayoutPayload(params: {
+  chainId?: bigint;
   coreAddress: Address;
   circleId: bigint;
   round: number;
@@ -92,7 +94,7 @@ export function buildClaimPayoutPayload(params: {
 }): PQPayload {
   const extraDataHash = keccak256(encodeAbiParameters([{ type: "uint8" }], [params.round]));
   return {
-    chainId: BigInt(XLAYER_CHAIN_ID),
+    chainId: params.chainId ?? BigInt(ACTIVE_CHAIN_ID),
     targetContract: params.coreAddress,
     circleId: params.circleId,
     actionType: ACTION_CLAIM_PAYOUT,
@@ -105,6 +107,7 @@ export function buildClaimPayoutPayload(params: {
 }
 
 export function buildCreditSbtPayload(params: {
+  chainId?: bigint;
   creditSbtAddress: Address;
   circleId: bigint;
   member: Address;
@@ -122,7 +125,7 @@ export function buildCreditSbtPayload(params: {
     )
   );
   return {
-    chainId: BigInt(XLAYER_CHAIN_ID),
+    chainId: params.chainId ?? BigInt(ACTIVE_CHAIN_ID),
     targetContract: params.creditSbtAddress,
     circleId: params.circleId,
     actionType: ACTION_MINT_CREDIT_SBT,
@@ -135,6 +138,7 @@ export function buildCreditSbtPayload(params: {
 }
 
 export function buildRotateKeyPayload(params: {
+  chainId?: bigint;
   registryAddress: Address;
   account: Address;
   newPublicKeyHash: Hex;
@@ -142,7 +146,7 @@ export function buildRotateKeyPayload(params: {
   expiry: bigint;
 }): PQPayload {
   return {
-    chainId: BigInt(XLAYER_CHAIN_ID),
+    chainId: params.chainId ?? BigInt(ACTIVE_CHAIN_ID),
     targetContract: params.registryAddress,
     circleId: 0n,
     actionType: ACTION_ROTATE_KEY,

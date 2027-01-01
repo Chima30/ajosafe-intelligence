@@ -33,6 +33,7 @@ import {
   formatUsdt0,
   parseUsdt0,
   shortenAddress,
+  TOKEN_SHORT_SYMBOL,
   XLAYER_CHAIN_ID,
 } from "@/lib/contracts/config";
 import { buildClaimPayoutPayload } from "@/lib/pq/payloads";
@@ -189,7 +190,7 @@ export default function CircleDetailPage() {
         })
       );
 
-      if (address) {
+      if (address && CONTRACTS.usdt0) {
         const userAllowance = await publicClient.readContract({
           address: CONTRACTS.usdt0,
           abi: ERC20_ABI,
@@ -301,7 +302,7 @@ export default function CircleDetailPage() {
   };
 
   const handleApproveUsdt = () => {
-    if (!coreAddress) return;
+    if (!coreAddress || !CONTRACTS.usdt0) return;
     setErrorMsg(null);
     writeContract({
       address: CONTRACTS.usdt0,
@@ -530,9 +531,9 @@ export default function CircleDetailPage() {
             )}
           </div>
           <p className="mt-1 text-xs text-slate-400">
-            Contribution: {formatUsdt0(circle.contributionAmount)} USD₮0 • Round{" "}
+            Contribution: {formatUsdt0(circle.contributionAmount)} {TOKEN_SHORT_SYMBOL} • Round{" "}
             {circle.currentRound}/{circle.memberCount} • Insurance Pool:{" "}
-            {formatUsdt0(circle.insurancePool)} USD₮0
+            {formatUsdt0(circle.insurancePool)} {TOKEN_SHORT_SYMBOL}
           </p>
         </div>
 
@@ -825,7 +826,7 @@ export default function CircleDetailPage() {
                   onClick={handleApproveUsdt}
                   className="btn-secondary"
                 >
-                  Approve USD₮0 Spending
+                  Approve {TOKEN_SHORT_SYMBOL} Spending
                 </button>
               ) : (
                 <button
@@ -841,7 +842,7 @@ export default function CircleDetailPage() {
                 >
                   {address && circle.memberContribStatus[address.toLowerCase()]
                     ? "Contributed This Round"
-                    : `Contribute ${formatUsdt0(circle.contributionAmount)} USD₮0`}
+                    : `Contribute ${formatUsdt0(circle.contributionAmount)} ${TOKEN_SHORT_SYMBOL}`}
                 </button>
               )}
 

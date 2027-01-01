@@ -18,7 +18,14 @@ const config: HardhatUserConfig = {
   },
   networks: {
     hardhat: {
-      chainId: 196,
+      chainId: Number(process.env.HARDHAT_CHAIN_ID || 1952),
+    },
+    xlayerTestnet: {
+      url: process.env.XLAYER_TESTNET_RPC_URL || "https://testrpc.xlayer.tech/terigon",
+      chainId: 1952,
+      accounts: process.env.DEPLOYER_PRIVATE_KEY
+        ? [process.env.DEPLOYER_PRIVATE_KEY]
+        : [],
     },
     xlayer: {
       url: process.env.XLAYER_RPC_URL || "https://rpc.xlayer.tech",

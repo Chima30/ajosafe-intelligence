@@ -46,6 +46,7 @@ export function loadTreasurerKeysFromEnv(): TreasurerEnvKeys {
 }
 
 export function signRotationProposalMLDSA(params: {
+  chainId?: bigint;
   coreAddress: Address;
   circleId: bigint;
   rotationOrder: Address[];
@@ -65,6 +66,7 @@ export function signRotationProposalMLDSA(params: {
 } {
   const keys = params.keys ?? loadTreasurerKeysFromEnv();
   const payload = buildLockRotationPayload({
+    chainId: params.chainId,
     coreAddress: params.coreAddress,
     treasurerAddress: keys.treasurerAddress,
     circleId: params.circleId,
@@ -97,6 +99,7 @@ export function signRotationProposalMLDSA(params: {
 }
 
 export function signCreditAttestationSLHDSA(params: {
+  chainId?: bigint;
   creditSbtAddress: Address;
   circleId: bigint;
   member: Address;
@@ -118,6 +121,7 @@ export function signCreditAttestationSLHDSA(params: {
 } {
   const keys = params.keys ?? loadTreasurerKeysFromEnv();
   const payload = buildCreditSbtPayload({
+    chainId: params.chainId,
     creditSbtAddress: params.creditSbtAddress,
     circleId: params.circleId,
     member: params.member,

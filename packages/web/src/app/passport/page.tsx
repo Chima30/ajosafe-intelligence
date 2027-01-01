@@ -9,8 +9,10 @@ import {
   CONTRACTS,
   explorerAddressUrl,
   formatUsdt0,
+  IS_TESTNET,
   SLH_DSA_128S_PRECOMPILE,
   TIER_NAMES,
+  TOKEN_SHORT_SYMBOL,
 } from "@/lib/contracts/config";
 import { ProofCardGenerator } from "@/components/ProofCardGenerator";
 
@@ -81,8 +83,9 @@ export default function PassportPage() {
 
       {!sbtAddress ? (
         <div className="rounded-xl border border-amber-800/80 bg-amber-950/30 p-4 text-sm text-amber-200">
-          AjoCreditSBT contract address is not configured yet (awaiting mainnet deployment
-          approval). No placeholder passport metrics are displayed.
+          AjoCreditSBT contract address is not configured yet (awaiting{" "}
+          {IS_TESTNET ? "testnet" : "mainnet"} deployment). No placeholder passport metrics are
+          displayed.
         </div>
       ) : !targetAddress ? (
         <div className="card-panel text-sm text-slate-400">
@@ -122,7 +125,7 @@ export default function PassportPage() {
                 <div className="mt-1 font-mono text-xl font-bold text-white">{cyclesCompleted}</div>
               </div>
               <div className="rounded-lg bg-obsidian p-3">
-                <div className="text-xs text-slate-400">USD₮0 Settled</div>
+                <div className="text-xs text-slate-400">{TOKEN_SHORT_SYMBOL} Settled</div>
                 <div className="mt-1 font-mono text-xl font-bold text-white">
                   {formatUsdt0(totalUsdtSettled)}
                 </div>

@@ -7,7 +7,7 @@ import {
   ACTION_CLAIM_PAYOUT,
   ACTION_LOCK_ROTATION,
   ACTION_MINT_CREDIT_SBT,
-  XLAYER_CHAIN_ID,
+  XLAYER_MAINNET_CHAIN_ID,
   hashPQPayload,
 } from "../test/helpers/pqTestHelper";
 
@@ -143,7 +143,7 @@ async function main() {
     nonce: bigint
   ) => {
     const digest = hashPQPayload({
-      chainId: XLAYER_CHAIN_ID,
+      chainId: XLAYER_MAINNET_CHAIN_ID,
       targetContract: manifest.contracts.AjoSafeCore,
       circleId,
       actionType: ACTION_CLAIM_PAYOUT,

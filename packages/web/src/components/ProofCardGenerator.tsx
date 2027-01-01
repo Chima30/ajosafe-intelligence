@@ -3,10 +3,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Download, Share2 } from "lucide-react";
 import {
+  ACTIVE_CHAIN_ID,
   explorerAddressUrl,
   formatUsdt0,
+  IS_TESTNET,
+  NETWORK_LABEL,
   shortenAddress,
   TIER_NAMES,
+  TOKEN_SHORT_SYMBOL,
 } from "@/lib/contracts/config";
 
 interface ProofCardProps {
@@ -73,7 +77,11 @@ export function ProofCardGenerator({
     ctx.fillStyle = "#94A3B8";
     ctx.font = "14px monospace";
     ctx.textAlign = "right";
-    ctx.fillText("X LAYER MAINNET • CHAIN 196", w - 48, 72);
+    ctx.fillText(
+      `${NETWORK_LABEL.toUpperCase()} • CHAIN ${ACTIVE_CHAIN_ID}`,
+      w - 48,
+      72
+    );
     ctx.textAlign = "left";
 
     // Main title
@@ -99,7 +107,7 @@ export function ProofCardGenerator({
     // 4 Stat boxes
     const stats = [
       { label: "CYCLES COMPLETED", value: String(cyclesCompleted) },
-      { label: "SETTLED VOLUME", value: `${volumeFormatted} USD₮0` },
+      { label: "SETTLED VOLUME", value: `${volumeFormatted} ${TOKEN_SHORT_SYMBOL}` },
       { label: "ON-TIME RATIO", value: `${onTimePct}%` },
       { label: "BEST STREAK", value: `${bestStreak} rounds` },
     ];
@@ -174,8 +182,8 @@ export function ProofCardGenerator({
 
   const shareText = encodeURIComponent(
     cardType === "cycle"
-      ? `Completed ${cyclesCompleted} post-quantum ajo savings cycle(s) on X Layer with AjoSafe Intelligence — ${tierLabel} Credit Passport (${onTimePct}% on-time), attested with SLH-DSA-SHA2-128s.\n\nVerify onchain: ${explorerUrl}`
-      : `Zero-default ${currentStreak}-round on-time savings streak on X Layer with AjoSafe Intelligence (${volumeFormatted} USD₮0 settled, ML-DSA-65 + SLH-DSA secured).\n\nVerify onchain: ${explorerUrl}`
+      ? `Completed ${cyclesCompleted} post-quantum ajo savings cycle(s) on ${NETWORK_LABEL} (chain ${ACTIVE_CHAIN_ID}) with AjoSafe Intelligence — ${tierLabel} Credit Passport (${onTimePct}% on-time), attested with SLH-DSA-SHA2-128s.${IS_TESTNET ? " (Testnet proof)" : ""}\n\nVerify onchain: ${explorerUrl}`
+      : `Zero-default ${currentStreak}-round on-time savings streak on ${NETWORK_LABEL} (chain ${ACTIVE_CHAIN_ID}) with AjoSafe Intelligence (${volumeFormatted} ${TOKEN_SHORT_SYMBOL} settled, ML-DSA-65 + SLH-DSA secured).${IS_TESTNET ? " (Testnet proof)" : ""}\n\nVerify onchain: ${explorerUrl}`
   );
 
   return (

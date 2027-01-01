@@ -3,9 +3,9 @@ import * as fs from "fs";
 import * as path from "path";
 
 /**
- * Optional local helper: generates fresh local EVM wallets (Deployer + 3 Proof Members)
- * directly into gitignored packages/contracts/.env without printing any private key.
- * Prints ONLY the public 0x addresses to fund on X Layer mainnet.
+ * Generates (or reads existing) 4 fresh local-only EVM wallets directly in gitignored
+ * packages/contracts/.env WITHOUT printing any private key or seed phrase.
+ * Prints ONLY the 4 public deposit addresses.
  */
 function replaceOrAppend(content: string, key: string, value: string): string {
   const regex = new RegExp(`^${key}=.*$`, "m");
@@ -47,12 +47,10 @@ function main() {
 
   fs.writeFileSync(envPath, content, { encoding: "utf8", mode: 0o600 });
 
-  console.log("Fresh local-only EVM wallets saved to gitignored packages/contracts/.env.");
-  console.log("Private keys were NOT printed. Public X Layer (Chain 196) deposit addresses:");
-  console.log(`  Deployer / Treasury: ${deployerAddr}  (fund ~0.002 OKB)`);
-  console.log(`  Proof Member 1:      ${m1Addr}  (fund ~0.0005 OKB + 0.03 USD₮0)`);
-  console.log(`  Proof Member 2:      ${m2Addr}  (fund ~0.0005 OKB + 0.03 USD₮0)`);
-  console.log(`  Proof Member 3:      ${m3Addr}  (fund ~0.0005 OKB + 0.03 USD₮0)`);
+  console.log("deployer: " + deployerAddr);
+  console.log("proof wallet 1: " + m1Addr);
+  console.log("proof wallet 2: " + m2Addr);
+  console.log("proof wallet 3: " + m3Addr);
 }
 
 main();
