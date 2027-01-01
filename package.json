@@ -1,0 +1,11 @@
+{
+  "name": "ajosafe-intelligence",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AjoSafe Intelligence — Post-Quantum Rotating Savings Protocol on X Layer",
+  "scripts": {
+    "contracts:compile": "npm --prefix packages/contracts run compile",
+    "contracts:test": "npm --prefix packages/contracts run test",
+    "contracts:verify-precompile": "npm --prefix packages/contracts run verify-precompile"
+  }
+}
