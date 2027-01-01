@@ -45,7 +45,7 @@ export function generateSLHDSAKeypair(): PQKeypair {
 }
 
 /**
- * LOCAL TEST MOCK INSTALLER:
+ * LOCAL TEST MOCK INSTALLER (ML-DSA-65):
  * Installs MockMLDSAPrecompile bytecode at X Layer's exact ML-DSA-65 precompile address
  * (0x786C617965720000000000000000000000000100) in Hardhat's local EVM.
  */
@@ -55,6 +55,24 @@ export async function installMockMLDSAPrecompile(): Promise<void> {
   await deployed.waitForDeployment();
   const runtimeCode = await ethers.provider.getCode(await deployed.getAddress());
   await network.provider.send("hardhat_setCode", [ML_DSA_65_PRECOMPILE, runtimeCode]);
+}
+
+/**
+ * LOCAL TEST MOCK INSTALLER (SLH-DSA-SHA2-128s):
+ * Installs MockSLHDSAPrecompile bytecode at X Layer's exact SLH-DSA precompile address
+ * (0x786C617965720000000000000000000000000101) in Hardhat's local EVM.
+ */
+export async function installMockSLHDSAPrecompile(): Promise<void> {
+  const factory = await ethers.getContractFactory("MockSLHDSAPrecompile");
+  const deployed = await factory.deploy();
+  await deployed.waitForDeployment();
+  const runtimeCode = await ethers.provider.getCode(await deployed.getAddress());
+  await network.provider.send("hardhat_setCode", [SLH_DSA_128S_PRECOMPILE, runtimeCode]);
+}
+
+export async function installAllMockPrecompiles(): Promise<void> {
+  await installMockMLDSAPrecompile();
+  await installMockSLHDSAPrecompile();
 }
 
 function concatBytes(...arrays: Uint8Array[]): Uint8Array {
@@ -114,7 +132,6 @@ export async function signMLDSA(
   const msgBytes = ethers.getBytes(messageHex);
   const signature = ml_dsa65.sign(msgBytes, keypair.secretKey);
 
-  // Offchain cryptographic verification — never mock an invalid signature
   const valid = ml_dsa65.verify(signature, msgBytes, keypair.publicKey);
   if (!valid) {
     throw new Error("Offchain ML-DSA-65 verification failed unexpectedly");
@@ -123,7 +140,6 @@ export async function signMLDSA(
   const rawPrecompileInput = concatBytes(keypair.publicKey, signature, msgBytes);
   const inputDigest = ethers.keccak256(rawPrecompileInput);
 
-  // mapping(bytes32 => bool) at slot 0 => keccak256(abi.encode(key, uint256(0)))
   const storageSlot = ethers.keccak256(
     ethers.AbiCoder.defaultAbiCoder().encode(["bytes32", "uint256"], [inputDigest, 0n])
   );
@@ -145,6 +161,53 @@ export async function signMLDSAPayload(
 ): Promise<{ digest: string; signature: Uint8Array; signatureHex: string }> {
   const digest = hashPQPayload(payload);
   const { signature, signatureHex } = await signMLDSA(keypair, digest);
+  return { digest, signature, signatureHex };
+}
+
+/**
+ * Produces a REAL SLH-DSA-SHA2-128s signature via @noble/post-quantum, verifies it offchain,
+ * and mirrors the verified input digest (`publicKey(32) || message(32) || signature(7856)`)
+ * in MockSLHDSAPrecompile slot 0 for local Hardhat tests.
+ */
+export async function signSLHDSA(
+  keypair: PQKeypair,
+  message32Hex: string
+): Promise<{ signature: Uint8Array; signatureHex: string }> {
+  const msgBytes = ethers.getBytes(message32Hex);
+  if (msgBytes.length !== 32) {
+    throw new Error(`SLH-DSA precompile expects 32-byte message, got ${msgBytes.length}`);
+  }
+  const signature = slh_dsa_sha2_128s.sign(msgBytes, keypair.secretKey);
+
+  const valid = slh_dsa_sha2_128s.verify(signature, msgBytes, keypair.publicKey);
+  if (!valid) {
+    throw new Error("Offchain SLH-DSA-SHA2-128s verification failed unexpectedly");
+  }
+
+  const rawPrecompileInput = concatBytes(keypair.publicKey, msgBytes, signature);
+  const inputDigest = ethers.keccak256(rawPrecompileInput);
+
+  const storageSlot = ethers.keccak256(
+    ethers.AbiCoder.defaultAbiCoder().encode(["bytes32", "uint256"], [inputDigest, 0n])
+  );
+  await network.provider.send("hardhat_setStorageAt", [
+    SLH_DSA_128S_PRECOMPILE,
+    storageSlot,
+    ethers.zeroPadValue("0x01", 32),
+  ]);
+
+  return {
+    signature,
+    signatureHex: ethers.hexlify(signature),
+  };
+}
+
+export async function signSLHDSAPayload(
+  keypair: PQKeypair,
+  payload: PQPayloadInput
+): Promise<{ digest: string; signature: Uint8Array; signatureHex: string }> {
+  const digest = hashPQPayload(payload);
+  const { signature, signatureHex } = await signSLHDSA(keypair, digest);
   return { digest, signature, signatureHex };
 }
 

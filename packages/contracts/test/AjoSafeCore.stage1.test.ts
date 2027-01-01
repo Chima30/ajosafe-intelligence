@@ -2,7 +2,7 @@ import { expect } from "chai";
 import { ethers } from "hardhat";
 import { time } from "@nomicfoundation/hardhat-network-helpers";
 import { Signer } from "ethers";
-import { AjoSafeCore, MockUSDT0, PQKeyRegistry } from "../typechain-types";
+import { AjoCreditSBT, AjoSafeCore, MockUSDT0, PQKeyRegistry } from "../typechain-types";
 import {
   ACTION_CLAIM_PAYOUT,
   ACTION_LOCK_ROTATION,
@@ -18,6 +18,7 @@ import {
 describe("AjoSafeCore (Stage 1 — real ML-DSA-65 via @noble/post-quantum, local precompile mock)", function () {
   let usdt0: MockUSDT0;
   let registry: PQKeyRegistry;
+  let creditSBT: AjoCreditSBT;
   let core: AjoSafeCore;
 
   let treasurer: Signer;
@@ -160,13 +161,19 @@ describe("AjoSafeCore (Stage 1 — real ML-DSA-65 via @noble/post-quantum, local
     );
     await registry.waitForDeployment();
 
+    const SbtFactory = await ethers.getContractFactory("AjoCreditSBT");
+    creditSBT = await SbtFactory.deploy(await registry.getAddress());
+    await creditSBT.waitForDeployment();
+
     const CoreFactory = await ethers.getContractFactory("AjoSafeCore");
     core = await CoreFactory.deploy(
       await usdt0.getAddress(),
       await registry.getAddress(),
+      await creditSBT.getAddress(),
       treasuryAddr
     );
     await core.waitForDeployment();
+    await creditSBT.bindCore(await core.getAddress());
 
     // Register PQ Shield keys for members
     await registry.connect(alice).registerPQKey(aliceKeys.publicKeyHex);
@@ -439,7 +446,7 @@ describe("AjoSafeCore (Stage 1 — real ML-DSA-65 via @noble/post-quantum, local
           .claimPayout(1n, 1, aliceKeys.publicKeyHex, aliceSig.signatureHex, 1n, expiry)
       )
         .to.emit(core, "PayoutClaimed")
-        .withArgs(1n, 1, aliceAddr, 2_910_000n, 30_000n, 22_500n, 7_500n);
+        .withArgs(1n, 1, aliceAddr, 2_910_000n, 0n, 0n, 30_000n, 22_500n, 7_500n);
 
       expect((await usdt0.balanceOf(aliceAddr)) - aliceBefore).to.equal(2_910_000n);
       expect((await usdt0.balanceOf(treasuryAddr)) - treasuryBefore).to.equal(22_500n);
@@ -546,7 +553,7 @@ describe("AjoSafeCore (Stage 1 — real ML-DSA-65 via @noble/post-quantum, local
       // Unallocated voucher pool (Stage 1: no vouches) = 3 * 7,500 = 22,500 to protocol
       await expect(core.finalizeCycle(1n))
         .to.emit(core, "CycleFinalized")
-        .withArgs(1n, 3n * 2_910_000n, 90_000n, 90_000n, 22_500n, 3n);
+        .withArgs(1n, 3n * 2_910_000n, 90_000n, 90_000n, 0n, 22_500n, 3n);
 
       expect((await usdt0.balanceOf(aliceAddr)) - aliceBefore).to.equal(30_000n);
       expect((await usdt0.balanceOf(bobAddr)) - bobBefore).to.equal(30_000n);
