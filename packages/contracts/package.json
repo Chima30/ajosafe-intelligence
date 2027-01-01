@@ -7,6 +7,9 @@
     "test": "hardhat test",
     "verify-precompile": "ts-node scripts/verify-xlayer-precompile.ts",
     "keygen:treasurer": "ts-node scripts/keygen-treasurer.ts",
+    "init:treasurer": "ts-node scripts/init-treasurer-env.ts",
+    "init:wallets": "ts-node scripts/init-wallets.ts",
+    "check:wallets": "ts-node scripts/check-wallets.ts",
     "estimate:mainnet": "hardhat run scripts/estimate-mainnet-deploy.ts",
     "deploy:xlayer": "hardhat run scripts/deploy-xlayer.ts --network xlayer",
     "proof:xlayer": "hardhat run scripts/run-proof-sequence.ts --network xlayer"
