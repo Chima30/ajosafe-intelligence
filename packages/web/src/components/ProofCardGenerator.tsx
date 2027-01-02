@@ -24,6 +24,10 @@ interface ProofCardProps {
   attestationHash: string;
 }
 
+/**
+ * Client-side HTML5 Canvas proof card rendered in the exact warm-paper ajo ledger material.
+ * Only rendered when a member holds an attested onchain Credit Passport (tier > 0).
+ */
 export function ProofCardGenerator({
   memberAddress,
   tier,
@@ -51,111 +55,144 @@ export function ProofCardGenerator({
     const w = canvas.width;
     const h = canvas.height;
 
-    // Clean obsidian dark card background
-    ctx.fillStyle = "#0A0C0E";
+    // Warm cotton ledger paper
+    ctx.fillStyle = "#F6F2E9";
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle border frame
-    ctx.strokeStyle = cardType === "cycle" ? "#10B981" : "#F59E0B";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(20, 20, w - 40, h - 40);
+    // Inner raised stock sheet with 2px ink border + hard shadow
+    ctx.fillStyle = "#151412";
+    ctx.fillRect(36, 36, w - 64, h - 64);
+    ctx.fillStyle = "#FCF9F2";
+    ctx.fillRect(30, 30, w - 64, h - 64);
+    ctx.strokeStyle = "#151412";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(30, 30, w - 64, h - 64);
 
-    // Header badge
-    ctx.fillStyle = "#12161B";
-    ctx.fillRect(48, 48, 320, 38);
-    ctx.fillStyle = cardType === "cycle" ? "#34D399" : "#FBBF24";
-    ctx.font = "bold 15px monospace";
+    // Ruled top header strip
+    ctx.fillStyle = "#EDE6D8";
+    ctx.fillRect(31, 31, w - 66, 54);
+    ctx.beginPath();
+    ctx.moveTo(30, 85);
+    ctx.lineTo(w - 34, 85);
+    ctx.strokeStyle = "#151412";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = "#151412";
+    ctx.font = "600 15px monospace";
     ctx.fillText(
       cardType === "cycle"
-        ? "AJOSAFE // CYCLE COMPLETE PROOF"
-        : "AJOSAFE // ZERO-DEFAULT STREAK",
-      62,
-      72
+        ? "AJOSAFE LEDGER RECORD · CYCLE COMPLETE"
+        : "AJOSAFE LEDGER RECORD · ZERO-DEFAULT STREAK",
+      56,
+      63
     );
 
-    // Chain tag top right
-    ctx.fillStyle = "#94A3B8";
-    ctx.font = "14px monospace";
+    ctx.fillStyle = "#4B473F";
+    ctx.font = "500 14px monospace";
     ctx.textAlign = "right";
-    ctx.fillText(
-      `${NETWORK_LABEL.toUpperCase()} • CHAIN ${ACTIVE_CHAIN_ID}`,
-      w - 48,
-      72
-    );
+    ctx.fillText(`${NETWORK_LABEL} (Chain ${ACTIVE_CHAIN_ID})`, w - 58, 63);
     ctx.textAlign = "left";
 
-    // Main title
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = "bold 40px system-ui, sans-serif";
+    // Headline
+    ctx.fillStyle = "#151412";
+    ctx.font = "600 42px Georgia, serif";
     ctx.fillText(
       cardType === "cycle"
         ? `${tierLabel} Credit Passport`
         : `${currentStreak}-Round On-Time Streak`,
-      48,
+      56,
       152
     );
 
-    // Subtitle
-    ctx.fillStyle = "#94A3B8";
-    ctx.font = "18px system-ui, sans-serif";
+    ctx.fillStyle = "#4B473F";
+    ctx.font = "400 17px system-ui, sans-serif";
     ctx.fillText(
-      `Member ${shortenAddress(memberAddress)} • Verified by SLH-DSA-SHA2-128s precompile`,
-      48,
-      190
+      `Holder ${shortenAddress(memberAddress)} · Soulbound record attested with SLH-DSA-SHA2-128s`,
+      56,
+      186
     );
 
-    // 4 Stat boxes
-    const stats = [
-      { label: "CYCLES COMPLETED", value: String(cyclesCompleted) },
-      { label: "SETTLED VOLUME", value: `${volumeFormatted} ${TOKEN_SHORT_SYMBOL}` },
-      { label: "ON-TIME RATIO", value: `${onTimePct}%` },
-      { label: "BEST STREAK", value: `${bestStreak} rounds` },
+    // Rotated deep-green ink stamp top right (only drawn for attested real passport)
+    ctx.save();
+    ctx.translate(w - 170, 146);
+    ctx.rotate(-0.07);
+    ctx.fillStyle = "#E7F0EA";
+    ctx.fillRect(-74, -22, 148, 44);
+    ctx.strokeStyle = "#14532D";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(-74, -22, 148, 44);
+    ctx.fillStyle = "#14532D";
+    ctx.font = "700 20px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(cardType === "cycle" ? "VERIFIED" : "CLEARED", 0, 7);
+    ctx.restore();
+    ctx.textAlign = "left";
+
+    // Ruled ledger rows (4 figures in one clean accounting row)
+    const tableTop = 222;
+    const tableBottom = 330;
+    ctx.strokeStyle = "#151412";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(56, tableTop);
+    ctx.lineTo(w - 58, tableTop);
+    ctx.moveTo(56, tableBottom);
+    ctx.lineTo(w - 58, tableBottom);
+    ctx.moveTo(56, tableBottom + 5);
+    ctx.lineTo(w - 58, tableBottom + 5);
+    ctx.stroke();
+
+    const cols = [
+      { label: "Cycles completed", value: String(cyclesCompleted) },
+      { label: "Settled volume", value: `${volumeFormatted} ${TOKEN_SHORT_SYMBOL}` },
+      { label: "On-time ratio", value: `${onTimePct}%` },
+      { label: "Best streak", value: `${bestStreak} rounds` },
     ];
+    const colW = (w - 114) / 4;
+    cols.forEach((col, i) => {
+      const x = 56 + i * colW;
+      if (i > 0) {
+        ctx.beginPath();
+        ctx.moveTo(x - 12, tableTop + 12);
+        ctx.lineTo(x - 12, tableBottom - 12);
+        ctx.strokeStyle = "#D5CCB9";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#6E685E";
+      ctx.font = "500 13px system-ui, sans-serif";
+      ctx.fillText(col.label, x, tableTop + 34);
 
-    const boxW = 240;
-    const boxH = 104;
-    const startY = 232;
-    stats.forEach((s, idx) => {
-      const x = 48 + idx * (boxW + 16);
-      ctx.fillStyle = "#12161B";
-      ctx.fillRect(x, startY, boxW, boxH);
-      ctx.strokeStyle = "#252D38";
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(x, startY, boxW, boxH);
-
-      ctx.fillStyle = "#64748B";
-      ctx.font = "bold 12px monospace";
-      ctx.fillText(s.label, x + 16, startY + 34);
-
-      ctx.fillStyle = "#F8FAFC";
-      ctx.font = "bold 26px system-ui, sans-serif";
-      ctx.fillText(s.value, x + 16, startY + 76);
+      ctx.fillStyle = "#151412";
+      ctx.font = "600 28px monospace";
+      ctx.fillText(col.value, x, tableTop + 80);
     });
 
-    // Attestation & Explorer footer
-    ctx.fillStyle = "#12161B";
-    ctx.fillRect(48, 366, w - 96, 98);
-    ctx.strokeStyle = "#252D38";
-    ctx.strokeRect(48, 366, w - 96, 98);
+    // Attestation & Explorer footer rows
+    ctx.fillStyle = "#4B473F";
+    ctx.font = "500 13px monospace";
+    ctx.fillText("SLH-DSA-SHA2-128s attestation hash", 56, 376);
+    ctx.fillStyle = "#151412";
+    ctx.font = "400 14px monospace";
+    ctx.fillText(attestationHash || "—", 56, 400);
 
-    ctx.fillStyle = "#10B981";
-    ctx.font = "bold 13px monospace";
-    ctx.fillText("POST-QUANTUM ATTESTATION HASH (SLH-DSA-SHA2-128s)", 68, 396);
-    ctx.fillStyle = "#CBD5E1";
-    ctx.font = "14px monospace";
-    ctx.fillText(attestationHash || "Not attested yet", 68, 422);
+    ctx.strokeStyle = "#D5CCB9";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(56, 418);
+    ctx.lineTo(w - 58, 418);
+    ctx.stroke();
 
-    ctx.fillStyle = "#94A3B8";
-    ctx.font = "13px monospace";
-    ctx.fillText(`Explorer: ${explorerUrl}`, 68, 448);
-
-    // Bottom line
-    ctx.fillStyle = "#64748B";
-    ctx.font = "13px system-ui, sans-serif";
+    ctx.fillStyle = "#4B473F";
+    ctx.font = "400 13px monospace";
+    ctx.fillText(`Verify on explorer: ${explorerUrl}`, 56, 448);
+    ctx.fillStyle = "#6E685E";
+    ctx.font = "400 13px system-ui, sans-serif";
     ctx.fillText(
-      "AjoSafe Intelligence • Post-Quantum Rotating Savings on X Layer",
-      48,
-      h - 38
+      "AjoSafe Intelligence · Post-quantum rotating savings ledger on X Layer",
+      56,
+      478
     );
   }, [
     attestationHash,
@@ -176,74 +213,63 @@ export function ProofCardGenerator({
     const url = canvas.toDataURL("image/png");
     const a = document.createElement("a");
     a.href = url;
-    a.download = `ajosafe-${cardType}-proof-${shortenAddress(memberAddress)}.png`;
+    a.download = `ajosafe-${cardType}-record-${shortenAddress(memberAddress)}.png`;
     a.click();
   };
 
   const shareText = encodeURIComponent(
     cardType === "cycle"
-      ? `Completed ${cyclesCompleted} post-quantum ajo savings cycle(s) on ${NETWORK_LABEL} (chain ${ACTIVE_CHAIN_ID}) with AjoSafe Intelligence — ${tierLabel} Credit Passport (${onTimePct}% on-time), attested with SLH-DSA-SHA2-128s.${IS_TESTNET ? " (Testnet proof)" : ""}\n\nVerify onchain: ${explorerUrl}`
-      : `Zero-default ${currentStreak}-round on-time savings streak on ${NETWORK_LABEL} (chain ${ACTIVE_CHAIN_ID}) with AjoSafe Intelligence (${volumeFormatted} ${TOKEN_SHORT_SYMBOL} settled, ML-DSA-65 + SLH-DSA secured).${IS_TESTNET ? " (Testnet proof)" : ""}\n\nVerify onchain: ${explorerUrl}`
+      ? `Completed ${cyclesCompleted} ajo savings cycle(s) on ${NETWORK_LABEL} (chain ${ACTIVE_CHAIN_ID}) with AjoSafe — ${tierLabel} Credit Passport (${onTimePct}% on-time), SLH-DSA signed.${IS_TESTNET ? " (Testnet record)" : ""}\n\nVerify: ${explorerUrl}`
+      : `Zero-default ${currentStreak}-round ajo streak on ${NETWORK_LABEL} (chain ${ACTIVE_CHAIN_ID}) with AjoSafe (${volumeFormatted} ${TOKEN_SHORT_SYMBOL} settled, ML-DSA-65 + SLH-DSA verified).${IS_TESTNET ? " (Testnet record)" : ""}\n\nVerify: ${explorerUrl}`
   );
 
   return (
-    <div className="card-panel space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="ledger-sheet">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink bg-ruled px-4 py-3">
         <div>
-          <h3 className="text-base font-semibold text-white">Shareable Onchain Proof Card</h3>
-          <p className="text-xs text-slate-400">
-            Generated client-side from live onchain passport data, ready to post on X.
+          <h3 className="text-sm font-semibold text-ink">Shareable ledger proof card</h3>
+          <p className="text-xs text-inkSecondary">
+            Drawn in your browser from live onchain passport data.
           </p>
         </div>
         <div className="flex gap-2">
           <button
             type="button"
             onClick={() => setCardType("cycle")}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium ${
-              cardType === "cycle"
-                ? "bg-emerald-600 text-white"
-                : "border border-border bg-panel text-slate-300"
-            }`}
+            className={cardType === "cycle" ? "btn-ink py-1.5 text-xs" : "btn-paper py-1.5 text-xs"}
           >
-            Cycle Complete
+            Cycle complete
           </button>
           <button
             type="button"
             onClick={() => setCardType("streak")}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium ${
-              cardType === "streak"
-                ? "bg-amber-600 text-white"
-                : "border border-border bg-panel text-slate-300"
-            }`}
+            className={cardType === "streak" ? "btn-ink py-1.5 text-xs" : "btn-paper py-1.5 text-xs"}
           >
-            Zero-Default Streak
+            Zero-default streak
           </button>
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-border bg-obsidian">
-        <canvas
-          ref={canvasRef}
-          width={1104}
-          height={540}
-          className="h-auto w-full"
-        />
-      </div>
+      <div className="p-4">
+        <div className="border border-hairline bg-paper">
+          <canvas ref={canvasRef} width={1104} height={540} className="h-auto w-full" />
+        </div>
 
-      <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={handleDownload} className="btn-primary">
-          <Download className="h-4 w-4" />
-          Download PNG Card
-        </button>
-        <a
-          href={`https://x.com/intent/tweet?text=${shareText}`}
-          target="_blank"
-          rel="noreferrer"
-          className="btn-secondary"
-        >
-          <Share2 className="h-4 w-4" />
-          Post Proof on X
-        </a>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <button type="button" onClick={handleDownload} className="btn-ink">
+            <Download size={16} strokeWidth={1.5} />
+            Download PNG record
+          </button>
+          <a
+            href={`https://x.com/intent/tweet?text=${shareText}`}
+            target="_blank"
+            rel="noreferrer"
+            className="btn-paper"
+          >
+            <Share2 size={16} strokeWidth={1.5} />
+            Share on X
+          </a>
+        </div>
       </div>
     </div>
   );

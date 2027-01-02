@@ -8,7 +8,7 @@ import {
   useWalletClient,
 } from "wagmi";
 import { encodeFunctionData, type Hex } from "viem";
-import { ExternalLink, ShieldAlert, ShieldCheck, Skull } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { AJOSAFE_CORE_ABI } from "@/lib/contracts/abis";
 import {
   ACTIVE_CHAIN_ID,
@@ -19,6 +19,7 @@ import {
   shortenAddress,
   XLAYER_CHAIN_ID,
 } from "@/lib/contracts/config";
+import { InkStamp } from "@/components/InkStamp";
 
 interface ArenaAttempt {
   txHash: Hex;
@@ -39,9 +40,10 @@ export default function AttackArenaPage() {
   );
   const [arenaRound, setArenaRound] = useState<number>(1);
   const [attempts, setAttempts] = useState<ArenaAttempt[]>([]);
-  const [blockedCount, setBlockedCount] = useState<number>(0);
+  const [blockedCount, setBlockedCount] = useState<number | null>(null);
   const [attackPending, setAttackPending] = useState(false);
   const [lastRevertTx, setLastRevertTx] = useState<Hex | null>(null);
+  const [lastRevertedOnchain, setLastRevertedOnchain] = useState(false);
   const [attackOutput, setAttackOutput] = useState<string | null>(null);
 
   const coreAddress = CONTRACTS.ajoCore;
@@ -52,11 +54,11 @@ export default function AttackArenaPage() {
       const res = await fetch("/api/arena/attempts");
       const data = await res.json();
       if (res.ok) {
-        setBlockedCount(data.verifiedBlockedCount ?? 0);
+        setBlockedCount(typeof data.verifiedBlockedCount === "number" ? data.verifiedBlockedCount : 0);
         setAttempts(data.attempts ?? []);
       }
     } catch {
-      // ignore initial fetch errors
+      setBlockedCount(null);
     }
   };
 
@@ -64,19 +66,16 @@ export default function AttackArenaPage() {
     loadAttempts();
   }, []);
 
-  /**
-   * Sends a genuine ECDSA-only claimPayout call with empty PQ signature bytes ("0x", "0x")
-   * and an explicit gas limit so the wallet broadcasts it onchain and the EVM reverts it live.
-   */
   const handleAttemptECDSASteal = async () => {
     setAttackOutput(null);
     setLastRevertTx(null);
+    setLastRevertedOnchain(false);
     if (!coreAddress) {
-      setAttackOutput("AjoSafeCore contract is not configured yet (awaiting mainnet deployment).");
+      setAttackOutput("AjoSafeCore is not deployed in this environment yet.");
       return;
     }
     if (!walletClient || !publicClient || !address) {
-      setAttackOutput(`Connect your wallet on ${NETWORK_LABEL} (chain ID ${ACTIVE_CHAIN_ID}) first.`);
+      setAttackOutput(`Connect your wallet on ${NETWORK_LABEL} (chain ${ACTIVE_CHAIN_ID}) first.`);
       return;
     }
 
@@ -90,8 +89,6 @@ export default function AttackArenaPage() {
         args: [BigInt(arenaCircleId), arenaRound, "0x", "0x", nonce, expiry],
       });
 
-      // Explicit gas skips local eth_estimateGas failure so the attacker can broadcast
-      // a live reverting transaction on X Layer mainnet and inspect the reverted tx hash.
       const txHash = await walletClient.sendTransaction({
         account: address,
         to: coreAddress,
@@ -101,13 +98,12 @@ export default function AttackArenaPage() {
       });
 
       setLastRevertTx(txHash);
-      setAttackOutput("ECDSA-only attack broadcasted. Waiting for X Layer block receipt...");
+      setAttackOutput("ECDSA-only claim broadcast. Waiting for X Layer receipt...");
 
       const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash });
       if (receipt.status === "reverted") {
-        setAttackOutput(
-          "ATTACK BLOCKED ONCHAIN: EVM reverted the ECDSA-only claim. Pot funds did not move."
-        );
+        setLastRevertedOnchain(true);
+        setAttackOutput("Revert reason: PQSignatureRequired / NotScheduledRecipient. Pot untouched.");
         await fetch("/api/arena/attempts", {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -115,11 +111,11 @@ export default function AttackArenaPage() {
         });
         await loadAttempts();
       } else {
-        setAttackOutput("Unexpected receipt status: " + receipt.status);
+        setAttackOutput("Receipt status: " + receipt.status);
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Attack simulation reverted";
-      setAttackOutput(`Blocked before/during execution: ${msg}`);
+      const msg = err instanceof Error ? err.message : "Transaction reverted";
+      setAttackOutput(`Blocked before execution: ${msg}`);
     } finally {
       setAttackPending(false);
     }
@@ -127,78 +123,92 @@ export default function AttackArenaPage() {
 
   return (
     <div className="space-y-8">
-      <div className="space-y-2">
-        <div className="inline-flex items-center gap-2 rounded-md border border-red-900 bg-red-950/50 px-3 py-1 font-mono text-xs text-red-300">
-          PUBLIC SECURITY CHALLENGE • NO REAL MEMBER FUNDS AT RISK
-        </div>
-        <h1 className="text-2xl font-bold text-white">Try to Steal the Pot — Attack Arena</h1>
-        <p className="max-w-3xl text-sm text-slate-400">
-          Even if an attacker steals a member&apos;s ECDSA private key,{" "}
-          <span className="font-mono text-xs text-slate-200">AjoSafeCore.claimPayout()</span>{" "}
-          reverts unless accompanied by a valid 1,952-byte ML-DSA-65 public key and 3,309-byte
-          post-quantum signature verified by X Layer precompile{" "}
-          <span className="font-mono text-xs text-slate-200">{ML_DSA_65_PRECOMPILE}</span>.
-          Attackers pay their own gas against a tiny demo circle; no real member funds are held here.
+      <div className="border-b border-ink pb-4">
+        <h1 className="font-serif text-3xl font-semibold text-ink">Try to steal the pot</h1>
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-inkSecondary">
+          Test whether a stolen ECDSA wallet key can drain an ajo pot. Calling{" "}
+          <span className="font-mono text-xs text-ink">claimPayout</span> without a valid 1,952-byte
+          ML-DSA-65 public key and 3,309-byte signature reverts onchain at precompile{" "}
+          <span className="font-mono text-xs text-ink">{ML_DSA_65_PRECOMPILE.slice(0, 12)}…0100</span>.
+          Attackers pay their own gas against an isolated demo circle; no real member funds sit here.
         </p>
       </div>
 
-      {/* Live Counter */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="card-panel">
-          <div className="text-xs text-slate-400">Verified Blocked Attacks</div>
-          <div className="mt-1 font-mono text-2xl font-bold text-red-400">{blockedCount}</div>
-          <div className="mt-1 text-[11px] text-slate-500">
+      {/* Real-only Ledger Totals */}
+      <div className="grid grid-cols-1 divide-y divide-hairline border-b border-ink pb-2 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <div className="py-3 sm:pr-4">
+          <div className="text-xs text-inkSecondary">Verified blocked attacks</div>
+          <div className="mt-1 tabular-nums font-mono text-2xl font-semibold text-stampRed">
+            {coreAddress && blockedCount !== null ? blockedCount : "—"}
+          </div>
+          <div className="mt-0.5 text-[11px] text-inkMuted">
             Counted only from RPC-verified reverted tx receipts
           </div>
         </div>
-        <div className="card-panel">
-          <div className="text-xs text-slate-400">Target Demo Circle</div>
-          <div className="mt-1 font-mono text-2xl font-bold text-white">
-            {coreAddress ? `#${arenaCircleId}` : "Pending Deploy"}
+        <div className="py-3 sm:px-4">
+          <div className="text-xs text-inkSecondary">Demo circle target</div>
+          <div className="mt-1 tabular-nums font-mono text-2xl font-semibold text-ink">
+            {coreAddress ? `#${arenaCircleId}` : "—"}
           </div>
-          <div className="mt-1 text-[11px] text-slate-500">Isolated micro-USDT0 demo pot</div>
+          <div className="mt-0.5 text-[11px] text-inkMuted">Isolated micro-amount demo pot</div>
         </div>
-        <div className="card-panel">
-          <div className="text-xs text-slate-400">Precompile Guard</div>
-          <div className="mt-1 font-mono text-sm font-bold text-emerald-400">
-            ML-DSA-65 (FIPS 204)
+        <div className="py-3 sm:pl-4">
+          <div className="text-xs text-inkSecondary">Post-quantum gate</div>
+          <div className="mt-1 font-mono text-base font-semibold text-ink">ML-DSA-65</div>
+          <div className="mt-0.5 font-mono text-[11px] text-inkMuted">0x786C…0100</div>
+        </div>
+      </div>
+
+      {/* Attack path stopping cleanly at the PQ Gate */}
+      <div className="ledger-box p-4">
+        <div className="mb-2 font-mono text-[11px] text-inkMuted">Execution path</div>
+        <div className="flex flex-col items-stretch gap-2 font-mono text-xs sm:flex-row sm:items-center">
+          <div className="border border-ink bg-paper px-3 py-2 text-ink">
+            1. Stolen ECDSA key signs tx
           </div>
-          <div className="mt-1 font-mono text-[11px] text-slate-500">0x786C...0100</div>
+          <div className="hidden h-px flex-1 bg-stampRed sm:block" />
+          <div className="border-2 border-stampRed bg-stampRedWash px-3 py-2 font-semibold text-stampRed">
+            2. Stops at ML-DSA-65 gate (0x786C…0100)
+          </div>
+          <div className="hidden h-px flex-1 border-t border-dashed border-hairline sm:block" />
+          <div className="border border-hairline bg-ruled/60 px-3 py-2 text-inkMuted">
+            3. Pot stays locked
+          </div>
         </div>
       </div>
 
       {/* Side-by-side Attack vs Valid PQ Claim */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="card-panel space-y-4 border-red-900/70">
-          <div className="flex items-center gap-2 text-red-400">
-            <Skull className="h-5 w-5" />
-            <h2 className="text-lg font-semibold">Attack: ECDSA-Only Claim (No PQ Proof)</h2>
+        <div className="ledger-sheet space-y-4 p-5">
+          <div className="flex items-start justify-between gap-3 border-b border-hairline pb-3">
+            <div>
+              <div className="font-mono text-xs text-stampRed">ECDSA only</div>
+              <h2 className="mt-0.5 font-serif text-xl font-medium text-ink">
+                Attempt pot steal without PQ key
+              </h2>
+            </div>
+            {lastRevertedOnchain && <InkStamp label="BLOCKED" size="sm" />}
           </div>
-          <p className="text-xs text-slate-300">
-            Submits <span className="font-mono">claimPayout(circleId, round, &quot;0x&quot;, &quot;0x&quot;, ...)</span>{" "}
-            directly to <span className="font-mono">AjoSafeCore</span> using your EVM wallet
-            signature alone. Watch X Layer revert the transaction onchain.
-          </p>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs text-slate-400">Arena Circle ID</label>
+              <label className="mb-1 block text-xs text-inkSecondary">Circle ID</label>
               <input
                 type="text"
                 value={arenaCircleId}
                 onChange={(e) => setArenaCircleId(e.target.value)}
-                className="input-field font-mono"
+                className="ledger-input font-mono"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs text-slate-400">Round</label>
+              <label className="mb-1 block text-xs text-inkSecondary">Round</label>
               <input
                 type="number"
                 min={1}
                 max={10}
                 value={arenaRound}
                 onChange={(e) => setArenaRound(Number(e.target.value))}
-                className="input-field font-mono"
+                className="ledger-input tabular-nums font-mono"
               />
             </div>
           </div>
@@ -207,81 +217,88 @@ export default function AttackArenaPage() {
             type="button"
             disabled={!isConnected || wrongChain || !coreAddress || attackPending}
             onClick={handleAttemptECDSASteal}
-            className="btn-danger w-full"
+            className="btn-red w-full py-3 text-sm"
           >
-            <ShieldAlert className="h-4 w-4" />
             {attackPending
-              ? "Broadcasting ECDSA Attack..."
-              : "Attempt ECDSA-Only Pot Steal (You Pay Gas)"}
+              ? "Broadcasting ECDSA-only claim..."
+              : "Attempt ECDSA-only pot steal (you pay gas)"}
           </button>
 
           {attackOutput && (
-            <div className="rounded-lg border border-red-800 bg-red-950/50 p-3 text-xs text-red-200">
-              {attackOutput}
+            <div className="border border-stampRed bg-stampRedWash p-3.5 text-xs text-stampRed">
+              <p className="font-medium">{attackOutput}</p>
               {lastRevertTx && (
                 <a
                   href={explorerTxUrl(lastRevertTx)}
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-2 flex items-center gap-1 font-mono text-emerald-400 hover:underline"
+                  className="mt-2 inline-flex items-center gap-1 font-mono text-ink underline"
                 >
-                  Inspect Reverted Tx on OKLink <ExternalLink className="h-3 w-3" />
+                  View reverted transaction on explorer{" "}
+                  <ExternalLink size={13} strokeWidth={1.5} />
                 </a>
               )}
             </div>
           )}
         </div>
 
-        <div className="card-panel space-y-4 border-emerald-900/70">
-          <div className="flex items-center gap-2 text-emerald-400">
-            <ShieldCheck className="h-5 w-5" />
-            <h2 className="text-lg font-semibold">Legitimate Claim: ML-DSA-65 PQ Proof</h2>
+        <div className="ledger-sheet space-y-4 p-5">
+          <div className="flex items-start justify-between gap-3 border-b border-hairline pb-3">
+            <div>
+              <div className="font-mono text-xs text-stampGreen">ML-DSA-65 verified</div>
+              <h2 className="mt-0.5 font-serif text-xl font-medium text-ink">
+                Legitimate scheduled payout claim
+              </h2>
+            </div>
+            <span className="shrink-0 whitespace-nowrap border border-hairline bg-ruled px-2 py-0.5 font-mono text-[11px] text-inkSecondary">
+              Stamps CLEARED onchain
+            </span>
           </div>
-          <p className="text-xs text-slate-300">
-            When the scheduled member holds their encrypted <span className="font-mono">.pqkey.json</span>{" "}
-            file, their browser signs the canonical domain-separated payload (chain ID{" "}
-            {ACTIVE_CHAIN_ID}, contract, circle ID, net payout, recipient, round, nonce, expiry)
-            with ML-DSA-65:
-          </p>
-          <ol className="list-decimal space-y-1.5 pl-5 text-xs text-slate-300">
+
+          <ol className="list-decimal space-y-2.5 pl-5 text-sm leading-relaxed text-inkSecondary">
             <li>
-              <span className="font-mono">PQKeyRegistry</span> verifies{" "}
-              <span className="font-mono">keccak256(publicKey) == pqKeyHash[recipient]</span>.
+              Scheduled member signs the canonical payload (chain {ACTIVE_CHAIN_ID}, contract,
+              circle ID, net payout, recipient, round, nonce, expiry) using their local{" "}
+              <span className="font-mono text-xs text-ink">.pqkey.json</span>.
             </li>
             <li>
-              Calls X Layer precompile <span className="font-mono">0x786C...0100</span> directly
-              with <span className="font-mono">publicKey(1952B) || signature(3309B) || digest(32B)</span>.
+              <span className="font-mono text-xs text-ink">PQKeyRegistry</span> verifies{" "}
+              <span className="font-mono text-xs text-ink">keccak256(publicKey) == pqKeyHash[recipient]</span>{" "}
+              and calls precompile <span className="font-mono text-xs text-ink">0x786C…0100</span>.
             </li>
             <li>
-              Consumes the one-time nonce so the signature can never be replayed, and releases the
-              USD₮0 pot exclusively to the scheduled member.
+              Nonce is consumed permanently to stop replay, and the pot transfers only to the
+              scheduled member.
             </li>
           </ol>
         </div>
       </div>
 
-      {/* Live Reverted Tx Log */}
-      <div className="card-panel space-y-3">
-        <h2 className="text-base font-semibold text-white">Verified Blocked Attack Log</h2>
+      {/* Verified Reverted Attack Log */}
+      <section className="space-y-3">
+        <div className="border-b border-ink pb-2">
+          <h2 className="font-serif text-xl font-medium text-ink">Verified blocked attempts log</h2>
+        </div>
+
         {attempts.length === 0 ? (
-          <p className="text-xs text-slate-400">
-            No reverted ECDSA-only attack transactions recorded in this session yet.
+          <p className="py-3 font-mono text-xs text-inkMuted">
+            — No reverted ECDSA-only attack transactions recorded yet.
           </p>
         ) : (
-          <div className="space-y-2 font-mono text-xs">
+          <div className="divide-y divide-hairline border-b border-ink font-mono text-xs">
             {attempts.map((a) => (
               <div
                 key={a.txHash}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-obsidian px-3 py-2"
+                className="ledger-row-enter flex flex-wrap items-center justify-between gap-2 py-3"
               >
-                <span className="text-red-400">REVERTED</span>
-                <span className="text-slate-300">Attacker: {shortenAddress(a.attacker)}</span>
-                <span className="text-slate-400">Block #{a.blockNumber}</span>
+                <InkStamp label="BLOCKED" size="sm" />
+                <span className="text-ink">Attacker {shortenAddress(a.attacker)}</span>
+                <span className="tabular-nums text-inkMuted">Block #{a.blockNumber}</span>
                 <a
                   href={explorerTxUrl(a.txHash)}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-emerald-400 hover:underline"
+                  className="text-ink underline"
                 >
                   {a.txHash.slice(0, 14)}…
                 </a>
@@ -289,7 +306,7 @@ export default function AttackArenaPage() {
             ))}
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

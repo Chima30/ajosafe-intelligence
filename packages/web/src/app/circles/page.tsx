@@ -12,7 +12,7 @@ import {
   useWriteContract,
 } from "wagmi";
 import { isAddress, type Address } from "viem";
-import { ArrowRight, PlusCircle, UserPlus, Zap } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { AJOSAFE_CORE_ABI } from "@/lib/contracts/abis";
 import {
   CONTRACTS,
@@ -48,7 +48,7 @@ function CirclesContent() {
   const coreAddress = CONTRACTS.ajoCore;
   const wrongChain = isConnected && chainId !== XLAYER_CHAIN_ID;
 
-  // Create circle form state
+  // Create circle form
   const [demoMode, setDemoMode] = useState(true);
   const [memberCount, setMemberCount] = useState(3);
   const [contributionStr, setContributionStr] = useState("0.10");
@@ -56,12 +56,11 @@ function CirclesContent() {
   const [minInsBps, setMinInsBps] = useState(100);
   const [maxInsBps, setMaxInsBps] = useState(400);
 
-  // Join / Vouch form state
+  // Join / Vouch form
   const [joinCircleId, setJoinCircleId] = useState("");
   const [voucherAddr, setVoucherAddr] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
 
-  // Live circles list
   const [circles, setCircles] = useState<CircleSummary[]>([]);
   const [loadingCircles, setLoadingCircles] = useState(false);
 
@@ -90,9 +89,7 @@ function CirclesContent() {
   });
 
   useEffect(() => {
-    if (isConfirmed) {
-      refetchNextId();
-    }
+    if (isConfirmed) refetchNextId();
   }, [isConfirmed, refetchNextId]);
 
   useEffect(() => {
@@ -160,7 +157,7 @@ function CirclesContent() {
       setContributionStr("0.10");
       setRoundDurationSec(600);
     } else {
-      setRoundDurationSec(604800); // 7 days
+      setRoundDurationSec(604800);
       setContributionStr("10");
     }
   };
@@ -175,7 +172,7 @@ function CirclesContent() {
     try {
       const amountMicro = parseUsdt0(contributionStr);
       if (amountMicro < 10_000n || amountMicro > 100_000_000n) {
-        throw new Error("Contribution must be between 0.01 and 100 USD₮0");
+        throw new Error(`Contribution must be between 0.01 and 100 ${TOKEN_SHORT_SYMBOL}`);
       }
       if (roundDurationSec < 600) {
         throw new Error("Round duration must be at least 600 seconds (10 minutes)");
@@ -236,132 +233,127 @@ function CirclesContent() {
   };
 
   return (
-    <div className="space-y-8">
-      <div className="space-y-2">
-        <h1 className="text-2xl font-bold text-white">Ajo Circles</h1>
-        <p className="text-sm text-slate-400">
-          Create a rotating savings circle in USD₮0 or join via a direct or vouch-backed invite
-          link.
+    <div className="space-y-10">
+      <div className="border-b border-ink pb-4">
+        <h1 className="font-serif text-3xl font-semibold text-ink">Ajo circles ledger</h1>
+        <p className="mt-2 text-sm text-inkSecondary">
+          Start a new rotating savings group in {TOKEN_SHORT_SYMBOL} or join an open circle directly
+          or through a voucher invite link.
         </p>
       </div>
 
       {!coreAddress && (
-        <div className="rounded-xl border border-amber-800/80 bg-amber-950/30 p-4 text-sm text-amber-200">
-          AjoSafeCore contract address is not set in environment variables yet. Once deployed to X
-          Layer mainnet (or local Hardhat), circles will load live from RPC here.
+        <div className="border border-ink bg-ruled p-4 text-sm text-ink">
+          AjoSafeCore is not configured in this environment yet. Live circles will appear below once
+          contracts are deployed.
         </div>
       )}
 
       {formError && (
-        <div className="rounded-lg border border-red-800 bg-red-950/60 p-3 text-sm text-red-200">
+        <div className="border border-stampRed bg-stampRedWash p-3.5 text-sm text-stampRed">
           {formError}
         </div>
       )}
       {writeError && (
-        <div className="rounded-lg border border-red-800 bg-red-950/60 p-3 text-sm text-red-200">
-          Transaction error: {writeError.message}
+        <div className="border border-stampRed bg-stampRedWash p-3.5 text-sm text-stampRed">
+          Transaction failed: {writeError.message}
         </div>
       )}
       {txHash && (
-        <div className="rounded-lg border border-border bg-panel p-3 text-sm">
-          <span className="text-slate-200">
-            {isConfirming ? "Confirming on X Layer..." : isConfirmed ? "Confirmed!" : "Submitted:"}{" "}
+        <div className="ledger-box p-3.5 text-xs">
+          <span className="font-medium text-ink">
+            {isConfirming ? "Confirming..." : isConfirmed ? "Confirmed:" : "Submitted:"}{" "}
           </span>
           <a
             href={explorerTxUrl(txHash)}
             target="_blank"
             rel="noreferrer"
-            className="break-all font-mono text-xs text-emerald-400 hover:underline"
+            className="break-all font-mono underline"
           >
             {txHash}
           </a>
         </div>
       )}
 
+      {/* Forms: Create & Join */}
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Create Circle */}
-        <form onSubmit={handleCreateCircle} className="card-panel space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <PlusCircle className="h-5 w-5 text-emerald-400" />
-              <h2 className="text-lg font-semibold text-white">Create Circle</h2>
-            </div>
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-amber-700/70 bg-amber-950/40 px-2.5 py-1 text-xs font-medium text-amber-300">
+        <form onSubmit={handleCreateCircle} className="ledger-sheet space-y-4 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3">
+            <h2 className="font-serif text-xl font-medium text-ink">Start a circle</h2>
+            <label className="inline-flex cursor-pointer items-center gap-2 font-mono text-xs text-ink">
               <input
                 type="checkbox"
                 checked={demoMode}
                 onChange={(e) => handleToggleDemoMode(e.target.checked)}
-                className="accent-amber-500"
+                className="h-3.5 w-3.5 accent-ink"
               />
-              <Zap className="h-3.5 w-3.5" />
-              Fast Demo Mode
+              Fast demo mode
             </label>
           </div>
 
-          {demoMode && (
-            <p className="rounded-lg border border-amber-900/60 bg-obsidian p-2.5 text-xs text-amber-200">
-              <strong>Fast Demo Mode active:</strong> 10-minute rounds (600s), micro USD₮0 amounts
-              (0.01–100 USD₮0), complete an entire 3-member cycle in one sitting.
-            </p>
-          )}
+          <p className="text-xs text-inkSecondary">
+            {demoMode
+              ? "Fast demo mode: 10-minute rounds and tiny amounts so a 3-member cycle finishes in one sitting."
+              : "Standard mode: custom round length up to 30 days and up to 100 per contribution."}
+          </p>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs text-slate-400">Members (3–10)</label>
+              <label className="mb-1 block text-xs text-inkSecondary">Members (3–10)</label>
               <input
                 type="number"
                 min={3}
                 max={10}
                 value={memberCount}
                 onChange={(e) => setMemberCount(Number(e.target.value))}
-                className="input-field"
+                className="ledger-input tabular-nums font-mono"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs text-slate-400">
-              Contribution ({TOKEN_SHORT_SYMBOL})
-            </label>
+              <label className="mb-1 block text-xs text-inkSecondary">
+                Per round ({TOKEN_SHORT_SYMBOL})
+              </label>
               <input
                 type="text"
                 value={contributionStr}
                 onChange={(e) => setContributionStr(e.target.value)}
                 placeholder="0.10"
-                className="input-field"
+                className="ledger-input tabular-nums font-mono"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className="mb-1 block text-xs text-slate-400">Round Duration (sec)</label>
+              <label className="mb-1 block text-xs text-inkSecondary">Round (sec)</label>
               <input
                 type="number"
                 min={600}
                 value={roundDurationSec}
                 onChange={(e) => setRoundDurationSec(Number(e.target.value))}
-                className="input-field"
+                className="ledger-input tabular-nums font-mono"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs text-slate-400">Min Insurance (bps)</label>
+              <label className="mb-1 block text-xs text-inkSecondary">Min ins (bps)</label>
               <input
                 type="number"
                 min={100}
                 max={400}
                 value={minInsBps}
                 onChange={(e) => setMinInsBps(Number(e.target.value))}
-                className="input-field"
+                className="ledger-input tabular-nums font-mono"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs text-slate-400">Max Insurance (bps)</label>
+              <label className="mb-1 block text-xs text-inkSecondary">Max ins (bps)</label>
               <input
                 type="number"
                 min={100}
                 max={400}
                 value={maxInsBps}
                 onChange={(e) => setMaxInsBps(Number(e.target.value))}
-                className="input-field"
+                className="ledger-input tabular-nums font-mono"
               />
             </div>
           </div>
@@ -369,123 +361,135 @@ function CirclesContent() {
           <button
             type="submit"
             disabled={!isConnected || wrongChain || !coreAddress || isWriting}
-            className="btn-primary w-full"
+            className="btn-ink w-full"
           >
-            {isWriting ? "Creating Circle..." : "Create Circle Onchain"}
+            {isWriting ? "Confirm in wallet..." : "Create circle onchain"}
           </button>
         </form>
 
-        {/* Join Circle / Vouch Invite */}
-        <form onSubmit={handleJoinCircle} className="card-panel space-y-4">
-          <div className="flex items-center gap-2">
-            <UserPlus className="h-5 w-5 text-emerald-400" />
-            <h2 className="text-lg font-semibold text-white">Join Circle or Accept Vouch Invite</h2>
-          </div>
-          <p className="text-xs text-slate-400">
-            Leave Voucher Address empty to join directly, or paste your voucher&apos;s address (or
-            open a shareable invite URL) to join with 15%–20% first-loss backing.
-          </p>
-
-          <div>
-            <label className="mb-1 block text-xs text-slate-400">Circle ID</label>
-            <input
-              type="text"
-              value={joinCircleId}
-              onChange={(e) => setJoinCircleId(e.target.value)}
-              placeholder="e.g. 1"
-              className="input-field"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs text-slate-400">
-              Voucher Address (optional)
-            </label>
-            <input
-              type="text"
-              value={voucherAddr}
-              onChange={(e) => setVoucherAddr(e.target.value)}
-              placeholder="0x... (leave blank for direct join)"
-              className="input-field font-mono text-xs"
-            />
+        <form onSubmit={handleJoinCircle} className="ledger-sheet flex flex-col justify-between space-y-4 p-5">
+          <div className="space-y-4">
+            <div className="border-b border-hairline pb-3">
+              <h2 className="font-serif text-xl font-medium text-ink">
+                Join an open circle
+              </h2>
+            </div>
+            <p className="text-xs text-inkSecondary">
+              Enter a Circle ID to join directly, or include a voucher address from a shareable
+              invite link for 15%–20% first-loss backing.
+            </p>
+            <div>
+              <label className="mb-1 block text-xs text-inkSecondary">Circle ID</label>
+              <input
+                type="text"
+                value={joinCircleId}
+                onChange={(e) => setJoinCircleId(e.target.value)}
+                placeholder="1"
+                className="ledger-input font-mono"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs text-inkSecondary">
+                Voucher address (optional)
+              </label>
+              <input
+                type="text"
+                value={voucherAddr}
+                onChange={(e) => setVoucherAddr(e.target.value)}
+                placeholder="0x... leave empty for direct join"
+                className="ledger-input font-mono text-xs"
+              />
+            </div>
           </div>
 
           <button
             type="submit"
             disabled={!isConnected || wrongChain || !coreAddress || isWriting || !joinCircleId}
-            className="btn-primary w-full"
+            className="btn-paper w-full"
           >
             {isWriting
-              ? "Submitting..."
+              ? "Confirm in wallet..."
               : voucherAddr.trim()
-              ? "Join Circle with Vouch Backing"
-              : "Join Circle Directly"}
+              ? "Join circle with vouch"
+              : "Join circle directly"}
           </button>
         </form>
       </div>
 
-      {/* Live Onchain Circles */}
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold text-white">Live Onchain Circles</h2>
+      {/* Ledger Rows List */}
+      <section className="space-y-3">
+        <div className="flex items-baseline justify-between border-b border-ink pb-2">
+          <h2 className="font-serif text-2xl font-medium text-ink">Recorded circles</h2>
+          <span className="font-mono text-xs text-inkMuted">
+            {circles.length > 0 ? `${circles.length} onchain` : "—"}
+          </span>
+        </div>
+
         {loadingCircles ? (
-          <p className="text-sm text-slate-400">Loading circles from X Layer RPC...</p>
+          <p className="py-4 font-mono text-xs text-inkMuted">Loading circles from RPC...</p>
         ) : circles.length === 0 ? (
-          <div className="card-panel text-sm text-slate-400">
+          <div className="border-b border-hairline py-6 text-sm text-inkSecondary">
             {coreAddress
-              ? "No circles found onchain yet. Create the first circle above."
-              : "Connect a deployed AjoSafeCore contract to list live circles."}
+              ? "No circles recorded onchain yet."
+              : "No contract deployed yet — circle rows will appear here after deployment."}
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="divide-y divide-hairline border-b border-ink">
+            {/* Desktop column header */}
+            <div className="hidden grid-cols-12 gap-3 bg-ruled px-3 py-2 font-mono text-xs text-inkSecondary sm:grid">
+              <span className="col-span-2">Circle</span>
+              <span className="col-span-2">Status</span>
+              <span className="col-span-2 text-right">Contribution</span>
+              <span className="col-span-2 text-right">Members</span>
+              <span className="col-span-2 text-right">Round</span>
+              <span className="col-span-2 text-right">Card</span>
+            </div>
+
             {circles.map((c) => (
               <Link
                 key={c.id.toString()}
                 href={`/circles/${c.id.toString()}`}
-                className="card-panel block space-y-3 transition hover:border-emerald-600"
+                className="ledger-row-enter grid grid-cols-2 gap-y-2 px-3 py-3.5 text-sm transition-colors hover:bg-ruled/60 sm:grid-cols-12 sm:items-center sm:gap-3"
               >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-sm font-bold text-white">
-                    Circle #{c.id.toString()}
+                <div className="font-mono font-semibold text-ink sm:col-span-2">
+                  #{c.id.toString()}
+                  {c.demoMode && (
+                    <span className="ml-2 text-[10px] font-normal text-inkMuted">demo</span>
+                  )}
+                </div>
+
+                <div className="text-right font-mono text-xs sm:col-span-2 sm:text-left">
+                  <span
+                    className={
+                      c.status === 2
+                        ? "text-stampGreen"
+                        : c.status === 1
+                        ? "text-ink"
+                        : "text-inkSecondary"
+                    }
+                  >
+                    {STATUS_LABELS[c.status] ?? "—"}
                   </span>
-                  <div className="flex items-center gap-1.5">
-                    {c.demoMode && (
-                      <span className="rounded bg-amber-950 px-2 py-0.5 font-mono text-[10px] text-amber-300">
-                        FAST DEMO
-                      </span>
-                    )}
-                    <span className="rounded bg-panel px-2 py-0.5 text-xs text-emerald-300">
-                      {STATUS_LABELS[c.status] ?? "Unknown"}
-                    </span>
-                  </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 text-xs text-slate-400">
-                  <div>
-                    Contribution:{" "}
-                    <span className="font-mono text-slate-200">
-                      {formatUsdt0(c.contributionAmount)} {TOKEN_SHORT_SYMBOL}
-                    </span>
-                  </div>
-                  <div>
-                    Members:{" "}
-                    <span className="font-mono text-slate-200">
-                      {c.currentMembers}/{c.memberCount}
-                    </span>
-                  </div>
-                  <div>
-                    Round:{" "}
-                    <span className="font-mono text-slate-200">
-                      {c.currentRound}/{c.memberCount}
-                    </span>
-                  </div>
-                  <div>
-                    Creator:{" "}
-                    <span className="font-mono text-slate-200">{shortenAddress(c.creator)}</span>
-                  </div>
+                <div className="tabular-nums font-mono text-xs text-ink sm:col-span-2 sm:text-right">
+                  {formatUsdt0(c.contributionAmount)} {TOKEN_SHORT_SYMBOL}
                 </div>
 
-                <div className="flex items-center gap-1 text-xs font-medium text-emerald-400">
-                  Open Dashboard <ArrowRight className="h-3.5 w-3.5" />
+                <div className="tabular-nums text-right font-mono text-xs text-inkSecondary sm:col-span-2">
+                  {c.currentMembers}/{c.memberCount}
+                </div>
+
+                <div className="tabular-nums font-mono text-xs text-inkSecondary sm:col-span-2 sm:text-right">
+                  R{c.currentRound}/{c.memberCount}
+                </div>
+
+                <div className="flex items-center justify-end gap-1 font-mono text-xs text-ink underline underline-offset-4 sm:col-span-2">
+                  Open <ArrowRight size={14} strokeWidth={1.5} />
+                </div>
+
+                <div className="col-span-2 font-mono text-[11px] text-inkMuted sm:hidden">
+                  Creator {shortenAddress(c.creator)}
                 </div>
               </Link>
             ))}
@@ -498,7 +502,7 @@ function CirclesContent() {
 
 export default function CirclesPage() {
   return (
-    <Suspense fallback={<div className="text-sm text-slate-400">Loading circles...</div>}>
+    <Suspense fallback={<div className="font-mono text-xs text-inkMuted">Loading circles...</div>}>
       <CirclesContent />
     </Suspense>
   );
